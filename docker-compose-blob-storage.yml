@@ -1,6 +1,6 @@
 services:
   azurite:
-    image: mcr.microsoft.com/azure-storage/azurite:3.37.0-arm64
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0-arm64
     platform: linux/arm64
     restart: always
     env_file:
@@ -18,7 +18,7 @@ services:
       - storage-emulator
 
   azurite-init:
-    image: mcr.microsoft.com/azure-cli:2.92.0
+    image: mcr.microsoft.com/azure-cli:2.93.0
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
