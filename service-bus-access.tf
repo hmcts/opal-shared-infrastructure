@@ -43,3 +43,21 @@ resource "azurerm_role_assignment" "opal_preview_reference_data_receiver" {
   principal_id         = var.managed_identity_object_id
   principal_type       = "ServicePrincipal"
 }
+
+// These resources manage only RBAC on the Opal Dev namespace, we grant the permission at namespace level to avoid having to manage the individual topics and subscriptions.
+resource "azurerm_role_assignment" "opal_dev_namespace_receiver" {
+  count                = var.env == "stg" ? 1 : 0
+  scope                = "/subscriptions/74dacd4f-a248-45bb-a2f0-af700dc4cf68/resourceGroups/opal-aso-dev-rg/providers/Microsoft.ServiceBus/namespaces/opal-sb-dev"
+  role_definition_name = "Azure Service Bus Data Receiver"
+  principal_id         = var.managed_identity_object_id
+  principal_type       = "ServicePrincipal"
+}
+
+// These resources manage only RBAC on the Opal Dev namespace, we grant the permission at namespace level to avoid having to manage the individual topics and subscriptions.
+resource "azurerm_role_assignment" "opal_dev_namespace_sender" {
+  count                = var.env == "stg" ? 1 : 0
+  scope                = "/subscriptions/74dacd4f-a248-45bb-a2f0-af700dc4cf68/resourceGroups/opal-aso-dev-rg/providers/Microsoft.ServiceBus/namespaces/opal-sb-dev"
+  role_definition_name = "Azure Service Bus Data Sender"
+  principal_id         = var.managed_identity_object_id
+  principal_type       = "ServicePrincipal"
+}

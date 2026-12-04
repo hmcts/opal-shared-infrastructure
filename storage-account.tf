@@ -123,6 +123,10 @@ module "opal_file_handler_service_file_store" {
     {
       name        = "variant-banking"
       access_type = "private"
+    },
+    {
+      name        = "document-instances"
+      access_type = "private"
     }
 
   ]
@@ -158,4 +162,10 @@ resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primar
   name         = "opal-file-handler-service-file-store-connection-string"
   key_vault_id = module.opal_key_vault.key_vault_id
   value        = module.opal_file_handler_service_file_store.storageaccount_primary_connection_string
+}
+
+resource "azurerm_key_vault_secret" "document_instances_container_name" {
+  name         = "document-instances-container-name"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = "document-instances"
 }

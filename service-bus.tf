@@ -142,6 +142,20 @@ resource "azurerm_key_vault_secret" "servicebus-queue-banking-interfaces-preproc
   key_vault_id = module.opal_key_vault.key_vault_id
 }
 
+module "servicebus-queue-defendant-account-payment-card-request" {
+  source              = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
+  name                = "defendant-account-payment-card-request-queue"
+  namespace_name      = module.servicebus-namespace.name
+  resource_group_name = azurerm_resource_group.opal_resource_group.name
+  depends_on          = [module.servicebus-namespace]
+}
+
+resource "azurerm_key_vault_secret" "servicebus-queue-defendant-account-payment-card-request-queue-name" {
+  name         = "servicebus-defendant-account-payment-card-request-queue-name"
+  value        = module.servicebus-queue-defendant-account-payment-card-request.name
+  key_vault_id = module.opal_key_vault.key_vault_id
+}
+
 module "servicebus-queue-rm-publish-draft-casefile" {
   source                     = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
   name                       = "rm-publish-draft-casefile-queue"
@@ -201,6 +215,37 @@ resource "azurerm_key_vault_secret" "servicebus-queue-publish-draft-account-queu
   value        = module.servicebus-queue-publish-draft-account.name
   key_vault_id = module.opal_key_vault.key_vault_id
 }
+
+module "servicebus-queue-document-instance-rendering" {
+  source                     = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
+  name                       = "document-instance-rendering-queue"
+  namespace_name             = module.servicebus-namespace.name
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  depends_on                 = [module.servicebus-namespace]
+  managed_identity_object_id = var.managed_identity_object_id
+}
+
+resource "azurerm_key_vault_secret" "servicebus-queue-document-instance-rendering-queue-name" {
+  name         = "servicebus-document-instance-rendering-queue-name"
+  value        = module.servicebus-queue-document-instance-rendering.name
+  key_vault_id = module.opal_key_vault.key_vault_id
+}
+
+module "servicebus-queue-document-instance-generation" {
+  source                     = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
+  name                       = "document-instance-generation-queue"
+  namespace_name             = module.servicebus-namespace.name
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  depends_on                 = [module.servicebus-namespace]
+  managed_identity_object_id = var.managed_identity_object_id
+}
+
+resource "azurerm_key_vault_secret" "servicebus-queue-document-instance-generation-queue-name" {
+  name         = "servicebus-document-instance-generation-queue-name"
+  value        = module.servicebus-queue-document-instance-generation.name
+  key_vault_id = module.opal_key_vault.key_vault_id
+}
+
 
 module "servicebus-queue-ant-csv-file-processor" {
   source                     = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
