@@ -1,13 +1,13 @@
 module "opal_storage" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
-  env                      = var.env
-  storage_account_name     = "opalsa${var.env}"
-  resource_group_name      = azurerm_resource_group.opal_resource_group.name
-  location                 = azurerm_resource_group.opal_resource_group.location
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
-  account_replication_type = "ZRS"
+  env                        = var.env
+  storage_account_name       = "opalsa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
   managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
@@ -76,13 +76,13 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
 module "opal_file_handler_service_file_store" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
-  env                      = var.env
-  storage_account_name     = "opalfilehandlersa${var.env}"
-  resource_group_name      = azurerm_resource_group.opal_resource_group.name
-  location                 = azurerm_resource_group.opal_resource_group.location
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
-  account_replication_type = "ZRS"
+  env                        = var.env
+  storage_account_name       = "opalfilehandlersa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
   managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
@@ -149,13 +149,13 @@ module "opal_file_handler_service_file_store" {
 module "opal_vpfpo_file_store" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
-  env                      = var.env
-  storage_account_name     = "opalvpfposa${var.env}"
-  resource_group_name      = azurerm_resource_group.opal_resource_group.name
-  location                 = azurerm_resource_group.opal_resource_group.location
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
-  account_replication_type = "ZRS"
+  env                        = var.env
+  storage_account_name       = "opalvpfposa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
   managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
