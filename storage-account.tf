@@ -8,6 +8,7 @@ module "opal_storage" {
   account_kind             = "StorageV2"
   account_tier             = "Standard"
   account_replication_type = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
     {
@@ -82,6 +83,7 @@ module "opal_file_handler_service_file_store" {
   account_kind             = "StorageV2"
   account_tier             = "Standard"
   account_replication_type = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
     {
@@ -154,6 +156,7 @@ module "opal_vpfpo_file_store" {
   account_kind             = "StorageV2"
   account_tier             = "Standard"
   account_replication_type = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
 
   containers = [
     {
@@ -161,7 +164,6 @@ module "opal_vpfpo_file_store" {
       access_type = "private"
     }
   ]
-
   public_network_access_enabled = false
   private_endpoint_subnet_id    = data.azurerm_subnet.private_endpoints.id
 
@@ -218,10 +220,4 @@ resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_access_key" {
   name         = "opal-vpfpo-file-store-access-key"
   key_vault_id = module.opal_key_vault.key_vault_id
   value        = module.opal_vpfpo_file_store.storageaccount_primary_access_key
-}
-
-resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_connection_string" {
-  name         = "opal-vpfpo-file-store-connection-string"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_vpfpo_file_store.storageaccount_primary_connection_string
 }
