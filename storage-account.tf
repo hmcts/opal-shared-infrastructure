@@ -1,14 +1,18 @@
 module "opal_storage" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
-  env                      = var.env
-  storage_account_name     = "opalsa${var.env}"
-  resource_group_name      = azurerm_resource_group.opal_resource_group.name
-  location                 = azurerm_resource_group.opal_resource_group.location
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
-  account_replication_type = "ZRS"
-
+  env                        = var.env
+  storage_account_name       = "opalsa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
+  role_assignments = [
+    "Storage Blob Data Contributor",
+    "Storage Blob Data Reader"
+  ]
   containers = [
     {
       name        = "rolemapping"
@@ -75,13 +79,18 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
 module "opal_file_handler_service_file_store" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
-  env                      = var.env
-  storage_account_name     = "opalfilehandlersa${var.env}"
-  resource_group_name      = azurerm_resource_group.opal_resource_group.name
-  location                 = azurerm_resource_group.opal_resource_group.location
-  account_kind             = "StorageV2"
-  account_tier             = "Standard"
-  account_replication_type = "ZRS"
+  env                        = var.env
+  storage_account_name       = "opalfilehandlersa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
+  role_assignments = [
+    "Storage Blob Data Contributor",
+    "Storage Blob Data Reader"
+  ]
 
   containers = [
     {
@@ -121,6 +130,10 @@ module "opal_file_handler_service_file_store" {
       access_type = "private"
     },
     {
+      name        = "vpfpo"
+      access_type = "private"
+    },
+    {
       name        = "variant-banking"
       access_type = "private"
     },
@@ -139,6 +152,38 @@ module "opal_file_handler_service_file_store" {
 
   defender_enabled = true
 }
+
+module "opal_vpfpo_file_store" {
+  source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
+
+  env                        = var.env
+  storage_account_name       = "opalvpfposa${var.env}"
+  resource_group_name        = azurerm_resource_group.opal_resource_group.name
+  location                   = azurerm_resource_group.opal_resource_group.location
+  account_kind               = "StorageV2"
+  account_tier               = "Standard"
+  account_replication_type   = "ZRS"
+  managed_identity_object_id = var.managed_identity_object_id
+  role_assignments = [
+    "Storage Blob Data Contributor",
+    "Storage Blob Data Reader"
+  ]
+
+  containers = [
+    {
+      name        = "vpfpo"
+      access_type = "private"
+    }
+  ]
+  public_network_access_enabled = false
+  private_endpoint_subnet_id    = data.azurerm_subnet.private_endpoints.id
+
+  team_contact = "#opal"
+  common_tags  = var.common_tags
+
+  defender_enabled = true
+}
+
 
 resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primary_blob_endpoint" {
   name         = "opal-file-handler-service-file-store-blob-endpoint"
@@ -168,4 +213,22 @@ resource "azurerm_key_vault_secret" "document_instances_container_name" {
   name         = "document-instances-container-name"
   key_vault_id = module.opal_key_vault.key_vault_id
   value        = "document-instances"
+}
+
+resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_blob_endpoint" {
+  name         = "opal-vpfpo-file-store-blob-endpoint"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = module.opal_vpfpo_file_store.storageaccount_primary_blob_endpoint
+}
+
+resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_account_name" {
+  name         = "opal-vpfpo-file-store-account-name"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = module.opal_vpfpo_file_store.storageaccount_name
+}
+
+resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_access_key" {
+  name         = "opal-vpfpo-file-store-access-key"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = module.opal_vpfpo_file_store.storageaccount_primary_access_key
 }
