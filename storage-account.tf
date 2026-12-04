@@ -11,7 +11,8 @@ module "opal_storage" {
   managed_identity_object_id = var.managed_identity_object_id
   role_assignments = [
     "Storage Blob Data Contributor",
-    "Storage Blob Data Reader"
+    "Storage Blob Data Reader",
+    "Storage Blob Data Owner"
   ]
   containers = [
     {
@@ -89,7 +90,8 @@ module "opal_file_handler_service_file_store" {
   managed_identity_object_id = var.managed_identity_object_id
   role_assignments = [
     "Storage Blob Data Contributor",
-    "Storage Blob Data Reader"
+    "Storage Blob Data Reader",
+    "Storage Blob Data Owner"
   ]
 
   containers = [
@@ -166,7 +168,8 @@ module "opal_vpfpo_file_store" {
   managed_identity_object_id = var.managed_identity_object_id
   role_assignments = [
     "Storage Blob Data Contributor",
-    "Storage Blob Data Reader"
+    "Storage Blob Data Reader",
+    "Storage Blob Data Owner"
   ]
 
   containers = [
