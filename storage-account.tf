@@ -30,6 +30,10 @@ module "opal_storage" {
   team_contact     = "#opal"
   common_tags      = var.common_tags
   defender_enabled = true
+
+  defender_malware_scanning_enabled          = false
+  defender_malware_scanning_cap_gb_per_month = -1
+  defender_sensitive_data_discovery_enabled  = false
 }
 
 
@@ -119,7 +123,16 @@ module "opal_file_handler_service_file_store" {
     {
       name        = "vpfpo"
       access_type = "private"
+    },
+    {
+      name        = "variant-banking"
+      access_type = "private"
+    },
+    {
+      name        = "document-instances"
+      access_type = "private"
     }
+
   ]
 
   public_network_access_enabled = false
@@ -181,6 +194,12 @@ resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primar
   name         = "opal-file-handler-service-file-store-connection-string"
   key_vault_id = module.opal_key_vault.key_vault_id
   value        = module.opal_file_handler_service_file_store.storageaccount_primary_connection_string
+}
+
+resource "azurerm_key_vault_secret" "document_instances_container_name" {
+  name         = "document-instances-container-name"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = "document-instances"
 }
 
 resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_blob_endpoint" {
