@@ -24,6 +24,8 @@ services:
       AZURITE_CONTAINERS: >-
         reports
         document-instances
+        vpfpo
+        vpfpo-external
     command:
       - |
         for container_name in $$AZURITE_CONTAINERS; do
