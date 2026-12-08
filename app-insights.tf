@@ -20,11 +20,11 @@ moved {
 resource "azurerm_key_vault_secret" "app_insights_connection_string" {
   name         = "app-insights-connection-string"
   value        = module.application_insights.connection_string
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "azure_appinsights_key" {
   name         = "AppInsightsInstrumentationKey"
   value        = module.application_insights.instrumentation_key
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
