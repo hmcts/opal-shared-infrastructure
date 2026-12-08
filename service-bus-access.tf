@@ -9,7 +9,7 @@ locals {
 resource "azurerm_role_assignment" "opal_reference_data_sender" {
   count = var.managed_identity_object_id != null && var.managed_identity_object_id != local.reference_data_topic_sender_object_id ? 1 : 0
 
-  scope                = module.opal-reference-data-topic.id
+  scope                = module.servicebus-topic["opal-reference-data-topic"].id
   role_definition_name = "Azure Service Bus Data Sender"
   principal_id         = var.managed_identity_object_id
   principal_type       = "ServicePrincipal"
@@ -19,7 +19,7 @@ resource "azurerm_role_assignment" "opal_reference_data_sender" {
 # Non-production uses DTS Opal Developers NonProd; production uses
 # DTS Opal Developers Production. Membership is managed in azure-access.
 resource "azurerm_role_assignment" "opal_team_reference_data_receiver" {
-  scope                = module.opal-fines-reference-data-subscription.id
+  scope                = module.servicebus-subscription["opal-fines-reference-data-subscription"].id
   role_definition_name = "Azure Service Bus Data Receiver"
   principal_id         = var.servicebus_receiver_group_object_id
   principal_type       = "Group"
