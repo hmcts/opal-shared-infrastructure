@@ -1,39 +1,3 @@
-module "servicebus-namespace" {
-  providers = {
-    azurerm.private_endpoint = azurerm.private_endpoint
-  }
-  source              = "git@github.com:hmcts/terraform-module-servicebus-namespace?ref=4.x"
-  name                = "${var.product}-servicebus-${var.env}"
-  resource_group_name = azurerm_resource_group.opal_resource_group.name
-  location            = var.location
-  env                 = var.env
-  common_tags         = var.common_tags
-  sku                 = var.service_bus_sku
-  project             = var.businessArea
-}
-
-output "sb_primary_send_and_listen_connection_string" {
-  value     = module.servicebus-namespace.primary_send_and_listen_connection_string
-  sensitive = true
-}
-
-output "sb_primary_send_and_listen_shared_access_key" {
-  value     = module.servicebus-namespace.primary_send_and_listen_shared_access_key
-  sensitive = true
-}
-
-resource "azurerm_key_vault_secret" "servicebus_primary_connection_string" {
-  name         = "servicebus-connection-string"
-  value        = module.servicebus-namespace.primary_send_and_listen_connection_string
-  key_vault_id = module.opal_key_vault.key_vault_id
-}
-
-resource "azurerm_key_vault_secret" "servicebus_primary_shared_access_key" {
-  name         = "servicebus-shared-access-key"
-  value        = module.servicebus-namespace.primary_send_and_listen_shared_access_key
-  key_vault_id = module.opal_key_vault.key_vault_id
-}
-
 locals {
   # Override delivery settings only when they differ from the common defaults.
   servicebus_queues = {
@@ -113,6 +77,43 @@ locals {
     ]) : subscription.key => subscription.config
   }
 }
+
+module "servicebus-namespace" {
+  providers = {
+    azurerm.private_endpoint = azurerm.private_endpoint
+  }
+  source              = "git@github.com:hmcts/terraform-module-servicebus-namespace?ref=4.x"
+  name                = "${var.product}-servicebus-${var.env}"
+  resource_group_name = azurerm_resource_group.opal_resource_group.name
+  location            = var.location
+  env                 = var.env
+  common_tags         = var.common_tags
+  sku                 = var.service_bus_sku
+  project             = var.businessArea
+}
+
+output "sb_primary_send_and_listen_connection_string" {
+  value     = module.servicebus-namespace.primary_send_and_listen_connection_string
+  sensitive = true
+}
+
+output "sb_primary_send_and_listen_shared_access_key" {
+  value     = module.servicebus-namespace.primary_send_and_listen_shared_access_key
+  sensitive = true
+}
+
+resource "azurerm_key_vault_secret" "servicebus_primary_connection_string" {
+  name         = "servicebus-connection-string"
+  value        = module.servicebus-namespace.primary_send_and_listen_connection_string
+  key_vault_id = module.opal_key_vault.key_vault_id
+}
+
+resource "azurerm_key_vault_secret" "servicebus_primary_shared_access_key" {
+  name         = "servicebus-shared-access-key"
+  value        = module.servicebus-namespace.primary_send_and_listen_shared_access_key
+  key_vault_id = module.opal_key_vault.key_vault_id
+}
+
 
 module "servicebus-queue" {
   for_each = local.servicebus_queues
