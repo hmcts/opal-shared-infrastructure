@@ -1,6 +1,6 @@
 #!groovy
 
-@Library("Infrastructure@added-the-ability-to-see-terraform-plans-on-other-envs")
+@Library("Infrastructure@2.16.0")
 
 def product = "opal"
 def branchesToSync = ['demo', 'perftest', 'ithc']
