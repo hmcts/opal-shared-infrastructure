@@ -12,11 +12,6 @@ module "application_insights" {
   daily_data_cap_in_gb = 100
 }
 
-moved {
-  from = azurerm_application_insights.appinsights
-  to   = module.application_insights.azurerm_application_insights.this
-}
-
 resource "azurerm_key_vault_secret" "app_insights_connection_string" {
   name         = "app-insights-connection-string"
   value        = module.application_insights.connection_string

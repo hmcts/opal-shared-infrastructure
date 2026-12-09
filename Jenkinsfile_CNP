@@ -8,5 +8,5 @@ def branchesToSync = ['demo', 'perftest', 'ithc']
 withInfraPipeline(product) {
     enableSlackNotifications('#opal-builds')
     syncBranchesWithMaster(branchesToSync)
-    additionalPlanEnvironments('ithc', 'demo', 'perftest')
+    additionalPlanEnvironments('demo', 'perftest', 'ithc')
 }
