@@ -6,4 +6,4 @@ csds_managed_identity_object_id = "59df76c2-c8f3-429f-befe-c6c23fe95751"
 
 servicebus_receiver_group_object_id = "45663ecd-3648-4614-8a39-6456304bad52" # DTS Opal Developers Production
 
-service_criticality = 5
+service_criticality = 4
