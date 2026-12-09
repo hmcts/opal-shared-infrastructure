@@ -103,7 +103,7 @@ resource "azurerm_key_vault_secret" "storage_container_name" {
 
   name         = each.key
   value        = each.value
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_blob_endpoint" {
@@ -111,7 +111,7 @@ resource "azurerm_key_vault_secret" "storage_primary_blob_endpoint" {
 
   name         = "${each.value.secret_prefix}-blob-endpoint"
   value        = module.storage_account[each.key].storageaccount_primary_blob_endpoint
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_account_name" {
@@ -119,7 +119,7 @@ resource "azurerm_key_vault_secret" "storage_account_name" {
 
   name         = "${each.value.secret_prefix}-account-name"
   value        = module.storage_account[each.key].storageaccount_name
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_access_key" {
@@ -127,7 +127,7 @@ resource "azurerm_key_vault_secret" "storage_primary_access_key" {
 
   name         = "${each.value.secret_prefix}-access-key"
   value        = module.storage_account[each.key].storageaccount_primary_access_key
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
@@ -138,5 +138,5 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
 
   name         = "${each.value.secret_prefix}-connection-string"
   value        = module.storage_account[each.key].storageaccount_primary_connection_string
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }

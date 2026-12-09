@@ -1,8 +1,8 @@
-# Keep the existing vault and add an R1C vault in demo only.
+# Keep the existing vault and add a vault for each configured additional environment.
 module "opal_key_vault" {
   for_each = merge(
     { default = var.product },
-    var.env == "demo" ? { r1c = "${var.product}-r1c" } : {}
+    { for suffix in var.additionalEnvironments : suffix => "${var.product}-${suffix}" }
   )
 
   source = "git@github.com:hmcts/cnp-module-key-vault?ref=master"

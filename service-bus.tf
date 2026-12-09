@@ -105,13 +105,13 @@ output "sb_primary_send_and_listen_shared_access_key" {
 resource "azurerm_key_vault_secret" "servicebus_primary_connection_string" {
   name         = "servicebus-connection-string"
   value        = module.servicebus-namespace.primary_send_and_listen_connection_string
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "servicebus_primary_shared_access_key" {
   name         = "servicebus-shared-access-key"
   value        = module.servicebus-namespace.primary_send_and_listen_shared_access_key
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 
@@ -133,7 +133,7 @@ resource "azurerm_key_vault_secret" "servicebus-queue-name" {
 
   name         = "servicebus-${each.key}-queue-name"
   value        = module.servicebus-queue[each.key].name
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 module "servicebus-topic" {
@@ -152,7 +152,7 @@ resource "azurerm_key_vault_secret" "servicebus-topic-name" {
 
   name         = "servicebus-${each.key}-name"
   value        = module.servicebus-topic[each.key].name
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 module "servicebus-subscription" {
@@ -174,5 +174,5 @@ resource "azurerm_key_vault_secret" "servicebus-subscription-name" {
 
   name         = "${each.key}-name"
   value        = each.value.name
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }

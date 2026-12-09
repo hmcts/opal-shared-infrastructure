@@ -8,6 +8,21 @@ variable "location" {
 
 variable "env" {}
 
+variable "additionalEnvironments" {
+  description = "Additional deployment suffixes within the current environment. The default deployment is always retained."
+  type        = set(string)
+  default     = []
+  nullable    = false
+
+  validation {
+    condition = alltrue([
+      for suffix in var.additionalEnvironments :
+      (can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", suffix)) && suffix != "default")
+    ])
+    error_message = "Suffixes must contain lowercase letters or numbers separated by single hyphens. The suffix 'default' is reserved."
+  }
+}
+
 variable "subscription" {}
 
 variable "common_tags" {
