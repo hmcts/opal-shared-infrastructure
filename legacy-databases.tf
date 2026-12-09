@@ -39,7 +39,7 @@ resource "azurerm_key_vault_secret" "legacy_POSTGRES_USER" {
 
   name         = "${each.value.component}-POSTGRES-USER"
   value        = module.legacy_postgresql[each.key].username
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_PASS" {
@@ -47,7 +47,7 @@ resource "azurerm_key_vault_secret" "legacy_POSTGRES_PASS" {
 
   name         = "${each.value.component}-POSTGRES-PASS"
   value        = module.legacy_postgresql[each.key].password
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_HOST" {
@@ -55,7 +55,7 @@ resource "azurerm_key_vault_secret" "legacy_POSTGRES_HOST" {
 
   name         = "${each.value.component}-POSTGRES-HOST"
   value        = module.legacy_postgresql[each.key].fqdn
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_PORT" {
@@ -63,7 +63,7 @@ resource "azurerm_key_vault_secret" "legacy_POSTGRES_PORT" {
 
   name         = "${each.value.component}-POSTGRES-PORT"
   value        = local.db_port
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_DATABASE" {
@@ -71,5 +71,5 @@ resource "azurerm_key_vault_secret" "legacy_POSTGRES_DATABASE" {
 
   name         = "${each.value.component}-POSTGRES-DATABASE"
   value        = each.value.db_name
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
