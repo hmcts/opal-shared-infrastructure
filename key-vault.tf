@@ -2,7 +2,7 @@
 module "opal_key_vault" {
   for_each = merge(
     { default = var.product },
-    { for suffix in var.additionalEnvironments : suffix => "${var.product}-${suffix}" }
+    { for name, config in var.additionalEnvironments : name => "${var.product}-${config.suffix}" }
   )
 
   source = "git@github.com:hmcts/cnp-module-key-vault?ref=master"

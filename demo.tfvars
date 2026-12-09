@@ -5,4 +5,8 @@ csds_managed_identity_object_id = "5d7d72b4-4a8c-4e20-83ff-b42aa6fcf4d8"
 
 servicebus_receiver_group_object_id = "9984475d-4613-4ad1-a681-0a0816e35245" # DTS Opal Developers NonProd
 
-additionalEnvironments = ["r1c"]
+additionalEnvironments = {
+  r1c = {
+    suffix = "r1c"
+  }
+}

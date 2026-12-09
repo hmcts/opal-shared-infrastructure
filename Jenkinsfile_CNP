@@ -1,6 +1,6 @@
 #!groovy
 
-@Library("Infrastructure@added-the-ability-to-see-terraform-plans-on-other-envs")
+@Library("Infrastructure@2.18.0")
 
 import uk.gov.hmcts.contino.GithubAPI
 
