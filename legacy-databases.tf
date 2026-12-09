@@ -14,9 +14,10 @@ module "legacy_postgresql" {
 
   source = "git@github.com:hmcts/terraform-module-postgresql-flexible?ref=master"
 
+  name                 = each.value["name"]
   env                  = var.env
   product              = var.product
-  component            = each.value.component
+  component            = each.value["component"]
   business_area        = var.businessArea
   collation            = local.db_collation
   common_tags          = var.common_tags
@@ -26,50 +27,50 @@ module "legacy_postgresql" {
   enable_write_group_access      = var.env == "prod"
   force_user_permissions_trigger = "opal-db-reader-access-v1"
 
-  pgsql_databases            = each.value.pgsql_databases
-  pgsql_server_configuration = each.value.pgsql_server_configuration
+  pgsql_databases            = each.value["pgsql_databases"]
+  pgsql_server_configuration = each.value["pgsql_server_configuration"]
   pgsql_version              = local.db_version
-  pgsql_sku                  = each.value.sku
-  pgsql_storage_tier         = each.value.storage_tier
+  pgsql_sku                  = each.value["sku"]
+  pgsql_storage_tier         = each.value["storage_tier"]
   auto_grow_enabled          = true
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_USER" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
-  name         = "${each.value.component}-POSTGRES-USER"
+  name         = "${each.value["component"]}-POSTGRES-USER"
   value        = module.legacy_postgresql[each.key].username
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_PASS" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
-  name         = "${each.value.component}-POSTGRES-PASS"
+  name         = "${each.value["component"]}-POSTGRES-PASS"
   value        = module.legacy_postgresql[each.key].password
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_HOST" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
-  name         = "${each.value.component}-POSTGRES-HOST"
+  name         = "${each.value["component"]}-POSTGRES-HOST"
   value        = module.legacy_postgresql[each.key].fqdn
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_PORT" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
-  name         = "${each.value.component}-POSTGRES-PORT"
+  name         = "${each.value["component"]}-POSTGRES-PORT"
   value        = local.db_port
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_DATABASE" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
-  name         = "${each.value.component}-POSTGRES-DATABASE"
-  value        = each.value.db_name
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  name         = "${each.value["component"]}-POSTGRES-DATABASE"
+  value        = each.value["db_name"]
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
