@@ -109,6 +109,10 @@ module "storage_account" {
     for container in each.value["containers"] : {
       name        = container["name"]
       access_type = "private"
+    },
+    {
+      name        = "vpfpo-acknowledgements"
+      access_type = "private"
     }
   ]
 
@@ -166,4 +170,10 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
   name         = "${each.value["secret_prefix"]}-connection-string"
   value        = module.storage_account[each.key].storageaccount_primary_connection_string
   key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
+}
+
+resource "azurerm_key_vault_secret" "vpfpo_acknowledgements_container_name" {
+  name         = "vpfpo-acknowledgements-container-name"
+  key_vault_id = module.opal_key_vault.key_vault_id
+  value        = "vpfpo-acknowledgements"
 }
