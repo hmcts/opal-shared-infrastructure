@@ -164,12 +164,13 @@ resource "azurerm_key_vault_secret" "servicebus_primary_shared_access_key" {
 }
 
 
+# Derive lookup names from IDs so lookups wait for new namespaces to be created.
 module "servicebus-queue" {
   for_each = local.servicebus_queues
 
   source                     = "git@github.com:hmcts/terraform-module-servicebus-queue?ref=4.x"
   name                       = each.value["name"]
-  namespace_name             = module.servicebus-namespace[each.value["environment_key"]].name
+  namespace_name             = basename(module.servicebus-namespace[each.value["environment_key"]].id)
   resource_group_name        = azurerm_resource_group.opal_resource_group.name
   requires_session           = try(each.value["requires_session"], false)
   max_delivery_count         = try(each.value["max_delivery_count"], "10")
@@ -184,12 +185,13 @@ resource "azurerm_key_vault_secret" "servicebus-queue-name" {
   key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
+# Derive lookup names from IDs so lookups wait for new namespaces to be created.
 module "servicebus-topic" {
   for_each = local.servicebus_topics
 
   source                     = "git@github.com:hmcts/terraform-module-servicebus-topic?ref=4.x"
   name                       = each.value["name"]
-  namespace_name             = module.servicebus-namespace[each.value["environment_key"]].name
+  namespace_name             = basename(module.servicebus-namespace[each.value["environment_key"]].id)
   resource_group_name        = azurerm_resource_group.opal_resource_group.name
   managed_identity_object_id = each.value["managed_identity_object_id"]
 }
