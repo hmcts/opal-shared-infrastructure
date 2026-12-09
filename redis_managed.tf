@@ -1,8 +1,15 @@
-
+locals {
+  redis_environments = merge(
+    { default = { suffix = "" } },
+    var.additionalEnvironments
+  )
+}
 
 module "opal_managed_redis" {
+  for_each = local.redis_environments
+
   source            = "git@github.com:hmcts/terraform-module-azure-managed-redis?ref=main"
-  name              = "${var.product}-${var.env}"
+  name              = each.key == "default" ? "${var.product}-${var.env}" : "${var.product}-${var.env}-${each.value["suffix"]}"
   product           = var.product
   component         = var.component
   env               = var.env
@@ -26,24 +33,34 @@ module "opal_managed_redis" {
 }
 
 resource "azurerm_key_vault_secret" "managed_redis_primary_access_key" {
+  for_each = local.redis_environments
+
   name         = "managed-redis-primary-access-key"
-  value        = module.opal_managed_redis.primary_access_key
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_managed_redis[each.key].primary_access_key
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
+
 resource "azurerm_key_vault_secret" "managed_redis_hostname" {
+  for_each = local.redis_environments
+
   name         = "managed-redis-hostname"
-  value        = module.opal_managed_redis.hostname
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_managed_redis[each.key].hostname
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
+
 resource "azurerm_key_vault_secret" "managed_redis_port" {
+  for_each = local.redis_environments
+
   name         = "managed-redis-port"
-  value        = module.opal_managed_redis.port
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_managed_redis[each.key].port
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "managed_redis_connection_string" {
-  name  = "managed-redis-connection-string"
-  value = "rediss://:${urlencode(module.opal_managed_redis.primary_access_key)}@${module.opal_managed_redis.hostname}:${module.opal_managed_redis.port}?tls=true"
+  for_each = local.redis_environments
 
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  name  = "managed-redis-connection-string"
+  value = "rediss://:${urlencode(module.opal_managed_redis[each.key].primary_access_key)}@${module.opal_managed_redis[each.key].hostname}:${module.opal_managed_redis[each.key].port}?tls=true"
+
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
