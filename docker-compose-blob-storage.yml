@@ -18,7 +18,7 @@ services:
       - storage-emulator
 
   azurite-init:
-    image: mcr.microsoft.com/azure-cli:2.94.0
+    image: mcr.microsoft.com/azure-cli:2.94.1
     entrypoint: ["/bin/sh", "-c"]
     environment:
       AZURITE_CONTAINERS: >-
