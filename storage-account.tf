@@ -1,5 +1,5 @@
 locals {
-  storage_accounts = {
+  storage_account_definitions = {
     opal = {
       name                      = "opalsa${var.env}"
       secret_prefix             = "storage"
@@ -52,11 +52,38 @@ locals {
     }
   }
 
+  storage_environments = merge(
+    { default = { suffix = "" } },
+    var.additionalEnvironments
+  )
+
+  storage_accounts = {
+    for account in flatten([
+      for environment_key, environment in local.storage_environments : [
+        for account_key, config in local.storage_account_definitions : {
+          # Preserve the existing keys for the default deployment.
+          key = environment_key == "default" ? account_key : "${environment_key}/${account_key}"
+          config = merge(config, {
+            # Storage account names permit only lowercase letters and numbers.
+            name            = "${config.name}${replace(environment["suffix"], "-", "")}"
+            environment_key = environment_key
+          })
+        }
+      ]
+    ]) : account.key => account.config
+  }
+
   storage_container_name_secrets = {
-    for container in flatten([
-      for account in values(local.storage_accounts) : account.containers
-    ]) : container.secret_name => container.name
-    if try(container.secret_name, null) != null
+    for secret in flatten([
+      for account in values(local.storage_accounts) : [
+        for container in account["containers"] : {
+          key             = account["environment_key"] == "default" ? container["secret_name"] : "${account["environment_key"]}/${container["secret_name"]}"
+          name            = container["secret_name"]
+          value           = container["name"]
+          environment_key = account["environment_key"]
+        } if try(container["secret_name"], null) != null
+      ]
+    ]) : secret.key => secret
   }
 }
 
@@ -66,7 +93,7 @@ module "storage_account" {
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
   env                        = var.env
-  storage_account_name       = each.value.name
+  storage_account_name       = each.value["name"]
   resource_group_name        = azurerm_resource_group.opal_resource_group.name
   location                   = azurerm_resource_group.opal_resource_group.location
   account_kind               = "StorageV2"
@@ -79,8 +106,8 @@ module "storage_account" {
     "Storage Blob Data Owner"
   ]
   containers = [
-    for container in each.value.containers : {
-      name        = container.name
+    for container in each.value["containers"] : {
+      name        = container["name"]
       access_type = "private"
     }
   ]
@@ -93,50 +120,50 @@ module "storage_account" {
   defender_enabled = true
 
   # Preserve the module defaults for accounts without explicit overrides.
-  defender_malware_scanning_enabled          = try(each.value.defender_malware_scanning_enabled, true)
-  defender_malware_scanning_cap_gb_per_month = try(each.value.defender_malware_scanning_cap_gb_per_month, 5000)
-  defender_sensitive_data_discovery_enabled  = try(each.value.defender_sensitive_data_discovery_enabled, true)
+  defender_malware_scanning_enabled          = try(each.value["defender_malware_scanning_enabled"], true)
+  defender_malware_scanning_cap_gb_per_month = try(each.value["defender_malware_scanning_cap_gb_per_month"], 5000)
+  defender_sensitive_data_discovery_enabled  = try(each.value["defender_sensitive_data_discovery_enabled"], true)
 }
 
 resource "azurerm_key_vault_secret" "storage_container_name" {
   for_each = local.storage_container_name_secrets
 
-  name         = each.key
-  value        = each.value
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  name         = each.value["name"]
+  value        = each.value["value"]
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_blob_endpoint" {
   for_each = local.storage_accounts
 
-  name         = "${each.value.secret_prefix}-blob-endpoint"
+  name         = "${each.value["secret_prefix"]}-blob-endpoint"
   value        = module.storage_account[each.key].storageaccount_primary_blob_endpoint
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_account_name" {
   for_each = local.storage_accounts
 
-  name         = "${each.value.secret_prefix}-account-name"
+  name         = "${each.value["secret_prefix"]}-account-name"
   value        = module.storage_account[each.key].storageaccount_name
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_access_key" {
   for_each = local.storage_accounts
 
-  name         = "${each.value.secret_prefix}-access-key"
+  name         = "${each.value["secret_prefix"]}-access-key"
   value        = module.storage_account[each.key].storageaccount_primary_access_key
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
   for_each = {
     for key, account in local.storage_accounts : key => account
-    if account.publish_connection_string
+    if account["publish_connection_string"]
   }
 
-  name         = "${each.value.secret_prefix}-connection-string"
+  name         = "${each.value["secret_prefix"]}-connection-string"
   value        = module.storage_account[each.key].storageaccount_primary_connection_string
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
