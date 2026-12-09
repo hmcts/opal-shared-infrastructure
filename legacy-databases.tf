@@ -35,7 +35,6 @@ module "legacy_postgresql" {
   service_criticality = var.service_criticality
 }
 
-
 resource "azurerm_key_vault_secret" "legacy_POSTGRES_USER" {
   for_each = local.postgresql_all_enabed_servers_none_consolidated
 
