@@ -126,16 +126,6 @@ locals {
         }
       ]
     }
-
-    "print-service" = {
-      component                  = "print-service"
-      db_name                    = "opal-print-db"
-      enabled_envs               = ["stg"]
-      collation                  = local.db_collation
-      pgsql_version              = local.db_version
-      pgsql_databases            = [{ name = "opal-print-db" }]
-      pgsql_server_configuration = local.legacy_postgresql_default_server_configuration
-    }
   }
 
   consolidated_postgresql_enabled         = contains(["demo", "ithc"], var.env)

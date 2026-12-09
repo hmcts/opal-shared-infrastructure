@@ -93,38 +93,3 @@ resource "azurerm_key_vault_secret" "opal-rm-frontend-csrf-secret" {
   value        = random_string.rm-csrf-secret.result
   key_vault_id = each.value.key_vault_id
 }
-
-# Preserve existing secrets when extending them to every configured vault.
-moved {
-  from = module.opal_key_vault
-  to   = module.opal_key_vault["default"]
-}
-moved {
-  from = azurerm_key_vault_secret.opal-frontend-session-secret
-  to   = azurerm_key_vault_secret.opal-frontend-session-secret["default"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.opal-frontend-cookie-secret
-  to   = azurerm_key_vault_secret.opal-frontend-cookie-secret["default"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.opal-frontend-csrf-secret
-  to   = azurerm_key_vault_secret.opal-frontend-csrf-secret["default"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.opal-rm-frontend-session-secret
-  to   = azurerm_key_vault_secret.opal-rm-frontend-session-secret["default"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.opal-rm-frontend-cookie-secret
-  to   = azurerm_key_vault_secret.opal-rm-frontend-cookie-secret["default"]
-}
-
-moved {
-  from = azurerm_key_vault_secret.opal-rm-frontend-csrf-secret
-  to   = azurerm_key_vault_secret.opal-rm-frontend-csrf-secret["default"]
-}

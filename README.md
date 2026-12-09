@@ -4,6 +4,25 @@ This repository contains the shared common infrastructure components for Opal ?!
 Generate a local environment report or schedule a daily Teams update with the
 [environment report tool](bin/environment-report/README.md).
 
+## Additional Terraform plans on pull requests
+
+Add these GitHub labels to a pull request to request additional environment plans
+from [Jenkinsfile_CNP](Jenkinsfile_CNP):
+
+| PR label | Additional environment plan |
+| --- | --- |
+| `show_demo_plan` | `demo` |
+| `show_ithc_plan` | `ithc` |
+| `show_perftest_plan` | `perftest` |
+
+Multiple labels request multiple environment plans. Add or remove labels before
+starting or rerunning the Jenkins build; the pipeline reads them after checkout.
+Without matching labels, no additional environment plans are requested.
+
+These labels control additional plans only. The shared pipeline's standard plans
+and branch syncing still run as configured. Additional plans do not apply changes,
+and environments already planned by the pipeline are not planned a second time.
+
 ## Reference-data Service Bus access
 
 Each environment's Opal managed identity has Data Sender on its reference-data topic

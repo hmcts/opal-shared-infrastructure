@@ -2,11 +2,21 @@
 
 @Library("Infrastructure@added-the-ability-to-see-terraform-plans-on-other-envs")
 
+import uk.gov.hmcts.contino.GithubAPI
+
 def product = "opal"
 def branchesToSync = ['demo', 'perftest', 'ithc']
 
 withInfraPipeline(product) {
     enableSlackNotifications('#opal-builds')
     syncBranchesWithMaster(branchesToSync)
-    additionalPlanEnvironments('demo', 'perftest', 'ithc')
+    afterSuccess('checkout') {
+        onPR {
+            def labels = new GithubAPI(this).getLabels(env.BRANCH_NAME)
+            def environmentsToPlan = branchesToSync.findAll { environment ->
+                labels.contains("show_${environment}_plan".toString())
+            }
+            additionalPlanEnvironments(*environmentsToPlan)
+        }
+    }
 }
