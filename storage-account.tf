@@ -1,8 +1,72 @@
-module "opal_storage" {
+locals {
+  storage_accounts = {
+    opal = {
+      name                      = "opalsa${var.env}"
+      secret_prefix             = "storage"
+      publish_connection_string = true
+      containers = [
+        {
+          name        = "rolemapping"
+          secret_name = "role-mapping-storage-container-name"
+        },
+        {
+          name        = "reports"
+          secret_name = "reports-storage-container-name"
+        },
+        {
+          name = "marston"
+        }
+      ]
+
+      defender_malware_scanning_enabled          = false
+      defender_malware_scanning_cap_gb_per_month = -1
+      defender_sensitive_data_discovery_enabled  = false
+    }
+    file-handler = {
+      name                      = "opalfilehandlersa${var.env}"
+      secret_prefix             = "opal-file-handler-service-file-store"
+      publish_connection_string = true
+      containers = [
+        { name = "bteckoh-report" },
+        { name = "caps-report" },
+        { name = "allpay" },
+        { name = "natwest" },
+        { name = "bteckoh" },
+        { name = "barclaycard" },
+        { name = "jacobs" },
+        { name = "dwp" },
+        { name = "cder" },
+        { name = "vpfpo" },
+        { name = "variant-banking" },
+        {
+          name        = "document-instances"
+          secret_name = "document-instances-container-name"
+        }
+      ]
+    }
+    vpfpo = {
+      name                      = "opalvpfposa${var.env}"
+      secret_prefix             = "opal-vpfpo-file-store"
+      publish_connection_string = false
+      containers                = [{ name = "vpfpo" }]
+    }
+  }
+
+  storage_container_name_secrets = {
+    for container in flatten([
+      for account in values(local.storage_accounts) : account.containers
+    ]) : container.secret_name => container.name
+    if try(container.secret_name, null) != null
+  }
+}
+
+module "storage_account" {
+  for_each = local.storage_accounts
+
   source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
 
   env                        = var.env
-  storage_account_name       = "opalsa${var.env}"
+  storage_account_name       = each.value.name
   resource_group_name        = azurerm_resource_group.opal_resource_group.name
   location                   = azurerm_resource_group.opal_resource_group.location
   account_kind               = "StorageV2"
@@ -15,16 +79,8 @@ module "opal_storage" {
     "Storage Blob Data Owner"
   ]
   containers = [
-    {
-      name        = "rolemapping"
-      access_type = "private"
-    },
-    {
-      name        = "reports"
-      access_type = "private"
-    },
-    {
-      name        = "marston"
+    for container in each.value.containers : {
+      name        = container.name
       access_type = "private"
     }
   ]
@@ -36,202 +92,51 @@ module "opal_storage" {
   common_tags      = var.common_tags
   defender_enabled = true
 
-  defender_malware_scanning_enabled          = false
-  defender_malware_scanning_cap_gb_per_month = -1
-  defender_sensitive_data_discovery_enabled  = false
+  # Preserve the module defaults for accounts without explicit overrides.
+  defender_malware_scanning_enabled          = try(each.value.defender_malware_scanning_enabled, true)
+  defender_malware_scanning_cap_gb_per_month = try(each.value.defender_malware_scanning_cap_gb_per_month, 5000)
+  defender_sensitive_data_discovery_enabled  = try(each.value.defender_sensitive_data_discovery_enabled, true)
 }
 
+resource "azurerm_key_vault_secret" "storage_container_name" {
+  for_each = local.storage_container_name_secrets
 
-resource "azurerm_key_vault_secret" "role_mapping_storage_container_name" {
-  name         = "role-mapping-storage-container-name"
+  name         = each.key
+  value        = each.value
   key_vault_id = module.opal_key_vault.key_vault_id
-  value        = "rolemapping"
-}
-
-resource "azurerm_key_vault_secret" "reports_storage_container_name" {
-  name         = "reports-storage-container-name"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = "reports"
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_blob_endpoint" {
-  name         = "storage-blob-endpoint"
+  for_each = local.storage_accounts
+
+  name         = "${each.value.secret_prefix}-blob-endpoint"
+  value        = module.storage_account[each.key].storageaccount_primary_blob_endpoint
   key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_storage.storageaccount_primary_blob_endpoint
 }
+
 resource "azurerm_key_vault_secret" "storage_account_name" {
-  name         = "storage-account-name"
+  for_each = local.storage_accounts
+
+  name         = "${each.value.secret_prefix}-account-name"
+  value        = module.storage_account[each.key].storageaccount_name
   key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_storage.storageaccount_name
 }
+
 resource "azurerm_key_vault_secret" "storage_primary_access_key" {
-  name         = "storage-access-key"
+  for_each = local.storage_accounts
+
+  name         = "${each.value.secret_prefix}-access-key"
+  value        = module.storage_account[each.key].storageaccount_primary_access_key
   key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_storage.storageaccount_primary_access_key
 }
 
 resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
-  name         = "storage-connection-string"
+  for_each = {
+    for key, account in local.storage_accounts : key => account
+    if account.publish_connection_string
+  }
+
+  name         = "${each.value.secret_prefix}-connection-string"
+  value        = module.storage_account[each.key].storageaccount_primary_connection_string
   key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_storage.storageaccount_primary_connection_string
-}
-
-
-module "opal_file_handler_service_file_store" {
-  source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
-
-  env                        = var.env
-  storage_account_name       = "opalfilehandlersa${var.env}"
-  resource_group_name        = azurerm_resource_group.opal_resource_group.name
-  location                   = azurerm_resource_group.opal_resource_group.location
-  account_kind               = "StorageV2"
-  account_tier               = "Standard"
-  account_replication_type   = "ZRS"
-  managed_identity_object_id = var.managed_identity_object_id
-  role_assignments = [
-    "Storage Blob Data Contributor",
-    "Storage Blob Data Reader",
-    "Storage Blob Data Owner"
-  ]
-
-  containers = [
-    {
-      name        = "bteckoh-report"
-      access_type = "private"
-    },
-    {
-      name        = "caps-report"
-      access_type = "private"
-    },
-    {
-      name        = "allpay"
-      access_type = "private"
-    },
-    {
-      name        = "natwest"
-      access_type = "private"
-    },
-    {
-      name        = "bteckoh"
-      access_type = "private"
-    },
-    {
-      name        = "barclaycard"
-      access_type = "private"
-    },
-    {
-      name        = "jacobs"
-      access_type = "private"
-    },
-    {
-      name        = "dwp"
-      access_type = "private"
-    },
-    {
-      name        = "cder"
-      access_type = "private"
-    },
-    {
-      name        = "vpfpo"
-      access_type = "private"
-    },
-    {
-      name        = "variant-banking"
-      access_type = "private"
-    },
-    {
-      name        = "document-instances"
-      access_type = "private"
-    }
-
-  ]
-
-  public_network_access_enabled = false
-  private_endpoint_subnet_id    = data.azurerm_subnet.private_endpoints.id
-
-  team_contact = "#opal"
-  common_tags  = var.common_tags
-
-  defender_enabled = true
-}
-
-module "opal_vpfpo_file_store" {
-  source = "git@github.com:hmcts/cnp-module-storage-account?ref=4.x"
-
-  env                        = var.env
-  storage_account_name       = "opalvpfposa${var.env}"
-  resource_group_name        = azurerm_resource_group.opal_resource_group.name
-  location                   = azurerm_resource_group.opal_resource_group.location
-  account_kind               = "StorageV2"
-  account_tier               = "Standard"
-  account_replication_type   = "ZRS"
-  managed_identity_object_id = var.managed_identity_object_id
-  role_assignments = [
-    "Storage Blob Data Contributor",
-    "Storage Blob Data Reader",
-    "Storage Blob Data Owner"
-  ]
-
-  containers = [
-    {
-      name        = "vpfpo"
-      access_type = "private"
-    }
-  ]
-  public_network_access_enabled = false
-  private_endpoint_subnet_id    = data.azurerm_subnet.private_endpoints.id
-
-  team_contact = "#opal"
-  common_tags  = var.common_tags
-
-  defender_enabled = true
-}
-
-
-resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primary_blob_endpoint" {
-  name         = "opal-file-handler-service-file-store-blob-endpoint"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_file_handler_service_file_store.storageaccount_primary_blob_endpoint
-}
-
-resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_account_name" {
-  name         = "opal-file-handler-service-file-store-account-name"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_file_handler_service_file_store.storageaccount_name
-}
-
-resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primary_access_key" {
-  name         = "opal-file-handler-service-file-store-access-key"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_file_handler_service_file_store.storageaccount_primary_access_key
-}
-
-resource "azurerm_key_vault_secret" "opal_file_handler_service_file_store_primary_connection_string" {
-  name         = "opal-file-handler-service-file-store-connection-string"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_file_handler_service_file_store.storageaccount_primary_connection_string
-}
-
-resource "azurerm_key_vault_secret" "document_instances_container_name" {
-  name         = "document-instances-container-name"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = "document-instances"
-}
-
-resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_blob_endpoint" {
-  name         = "opal-vpfpo-file-store-blob-endpoint"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_vpfpo_file_store.storageaccount_primary_blob_endpoint
-}
-
-resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_account_name" {
-  name         = "opal-vpfpo-file-store-account-name"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_vpfpo_file_store.storageaccount_name
-}
-
-resource "azurerm_key_vault_secret" "opal_vpfpo_file_store_primary_access_key" {
-  name         = "opal-vpfpo-file-store-access-key"
-  key_vault_id = module.opal_key_vault.key_vault_id
-  value        = module.opal_vpfpo_file_store.storageaccount_primary_access_key
 }
