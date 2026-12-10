@@ -1,8 +1,14 @@
+# Keep the existing vault and add a vault for each configured additional environment.
 module "opal_key_vault" {
+  for_each = merge(
+    { default = var.product },
+    { for name, config in var.additionalEnvironments : name => "${var.product}-${config.suffix}" }
+  )
+
   source = "git@github.com:hmcts/cnp-module-key-vault?ref=master"
 
-  name                     = "${var.product}-${var.env}"
-  product                  = var.product
+  name                     = "${each.value}-${var.env}"
+  product                  = each.value
   env                      = var.env
   object_id                = var.jenkins_AAD_objectId
   resource_group_name      = azurerm_resource_group.opal_resource_group.name
@@ -13,6 +19,8 @@ module "opal_key_vault" {
   common_tags              = var.common_tags
   jenkins_object_id        = data.azurerm_user_assigned_identity.jenkins.principal_id
 }
+
+
 
 resource "random_string" "session-secret" {
   length = 16
@@ -38,38 +46,50 @@ resource "random_string" "rm-csrf-secret" {
   length = 16
 }
 resource "azurerm_key_vault_secret" "opal-frontend-session-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-frontend-session-secret"
   value        = random_string.session-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "opal-frontend-cookie-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-frontend-cookie-secret"
   value        = random_string.cookie-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "opal-frontend-csrf-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-frontend-csrf-secret"
   value        = random_string.csrf-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }
 
 
 resource "azurerm_key_vault_secret" "opal-rm-frontend-session-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-rm-frontend-session-secret"
   value        = random_string.rm-session-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "opal-rm-frontend-cookie-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-rm-frontend-cookie-secret"
   value        = random_string.rm-cookie-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "opal-rm-frontend-csrf-secret" {
+  for_each = module.opal_key_vault
+
   name         = "opal-rm-frontend-csrf-secret"
   value        = random_string.rm-csrf-secret.result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = each.value.key_vault_id
 }

@@ -1,6 +1,8 @@
 #!groovy
 
-@Library("Infrastructure@2.16.0")
+@Library("Infrastructure@2.18.0")
+
+import uk.gov.hmcts.contino.GithubAPI
 
 def product = "opal"
 def branchesToSync = ['demo', 'perftest', 'ithc']
@@ -8,4 +10,13 @@ def branchesToSync = ['demo', 'perftest', 'ithc']
 withInfraPipeline(product) {
     enableSlackNotifications('#opal-builds')
     syncBranchesWithMaster(branchesToSync)
+    afterSuccess('checkout') {
+        onPR {
+            def labels = new GithubAPI(this).getLabels(env.BRANCH_NAME)
+            def environmentsToPlan = branchesToSync.findAll { environment ->
+                labels.contains("show_${environment}_plan".toString())
+            }
+            additionalPlanEnvironments(*environmentsToPlan)
+        }
+    }
 }

@@ -13,7 +13,7 @@ resource "azurerm_key_vault_secret" "virtual-machine-password" {
   count        = var.env == "test" ? 1 : 0
   name         = "virtual-machine-password"
   value        = random_password.password[count.index].result
-  key_vault_id = module.opal_key_vault.key_vault_id
+  key_vault_id = module.opal_key_vault["default"].key_vault_id
 }
 
 data "azurerm_subnet" "iaas_private_endpoints" {

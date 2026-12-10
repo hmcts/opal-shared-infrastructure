@@ -8,6 +8,38 @@ variable "location" {
 
 variable "env" {}
 
+variable "additionalEnvironments" {
+  description = "Additional deployments keyed by stable identifiers, with an explicit suffix for resource names. The default deployment is always retained."
+  type = map(object({
+    suffix = string
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = alltrue([
+      for name, config in var.additionalEnvironments :
+      (name != "default" && can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", config.suffix)) && try(config.suffix != "default", false))
+    ])
+    error_message = "Each deployment must provide a suffix containing lowercase letters or numbers separated by single hyphens. The key and suffix 'default' are reserved."
+  }
+
+  validation {
+    condition     = length(distinct([for config in values(var.additionalEnvironments) : try(replace(config.suffix, "-", ""), null)])) == length(var.additionalEnvironments)
+    error_message = "Each additional deployment must have a unique suffix, including when hyphens are removed for storage account names."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for config in values(var.additionalEnvironments) : [
+        for account in values(local.storage_account_definitions) :
+        can(regex("^[a-z0-9]{3,24}$", "${account.name}${replace(config.suffix, "-", "")}"))
+      ]
+    ]))
+    error_message = "Additional storage account names must contain 3-24 lowercase letters or numbers. Choose shorter suffixes for this environment."
+  }
+}
+
 variable "subscription" {}
 
 variable "common_tags" {
