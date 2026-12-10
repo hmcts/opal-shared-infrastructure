@@ -7,9 +7,12 @@ locals {
 # Add Sender without replacing the existing module-owned grant. Where that
 # grant already belongs to Opal (ITHC), a duplicate assignment is unnecessary.
 resource "azurerm_role_assignment" "opal_reference_data_sender" {
-  count = var.managed_identity_object_id != null && var.managed_identity_object_id != local.reference_data_topic_sender_object_id ? 1 : 0
+  for_each = {
+    for key, config in local.servicebus_environments : key => config
+    if var.managed_identity_object_id != null && var.managed_identity_object_id != local.reference_data_topic_sender_object_id
+  }
 
-  scope                = module.servicebus-topic["opal-reference-data-topic"].id
+  scope                = module.servicebus-topic[each.key == "default" ? "opal-reference-data-topic" : "${each.key}/opal-reference-data-topic"].id
   role_definition_name = "Azure Service Bus Data Sender"
   principal_id         = var.managed_identity_object_id
   principal_type       = "ServicePrincipal"
@@ -19,7 +22,9 @@ resource "azurerm_role_assignment" "opal_reference_data_sender" {
 # Non-production uses DTS Opal Developers NonProd; production uses
 # DTS Opal Developers Production. Membership is managed in azure-access.
 resource "azurerm_role_assignment" "opal_team_reference_data_receiver" {
-  scope                = module.servicebus-subscription["opal-fines-reference-data-subscription"].id
+  for_each = local.servicebus_environments
+
+  scope                = module.servicebus-subscription[each.key == "default" ? "opal-fines-reference-data-subscription" : "${each.key}/opal-fines-reference-data-subscription"].id
   role_definition_name = "Azure Service Bus Data Receiver"
   principal_id         = var.servicebus_receiver_group_object_id
   principal_type       = "Group"
