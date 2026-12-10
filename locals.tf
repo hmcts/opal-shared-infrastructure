@@ -23,10 +23,6 @@ locals {
 
   legacy_postgresql_default_server_configuration = concat([
     {
-      name  = "azure.extensions"
-      value = "PG_STAT_STATEMENTS"
-    },
-    {
       name  = "backslash_quote"
       value = "on"
     },
@@ -34,12 +30,17 @@ locals {
       name  = "timezone"
       value = "UTC"
     }
-  ], local.perftest_postgresql_server_configuration)
+    ], var.env == "test" ? [
+    {
+      name  = "azure.extensions"
+      value = "PG_STAT_STATEMENTS"
+    }
+  ] : [], local.perftest_postgresql_server_configuration)
 
   legacy_postgresql_fdw_server_configuration = concat([
     {
       name  = "azure.extensions"
-      value = "POSTGRES_FDW,PG_STAT_STATEMENTS"
+      value = var.env == "test" ? "POSTGRES_FDW,PG_STAT_STATEMENTS" : "POSTGRES_FDW"
     },
     {
       name  = "azure.enable_temp_tablespaces_on_local_ssd"
