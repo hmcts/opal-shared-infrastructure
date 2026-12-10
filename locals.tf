@@ -9,7 +9,23 @@ locals {
   default_sku          = "GP_Standard_D2s_v3"
   default_storage_tier = null
 
-  legacy_postgresql_default_server_configuration = [
+  # Query performance diagnostics for Opal perf testing (perftest runs in the "test" env)
+  perftest_postgresql_server_configuration = var.env == "test" ? [
+    {
+      name  = "pg_stat_statements.track"
+      value = "top"
+    },
+    {
+      name  = "track_io_timing"
+      value = "on"
+    }
+  ] : []
+
+  legacy_postgresql_default_server_configuration = concat([
+    {
+      name  = "azure.extensions"
+      value = "PG_STAT_STATEMENTS"
+    },
     {
       name  = "backslash_quote"
       value = "on"
@@ -18,12 +34,12 @@ locals {
       name  = "timezone"
       value = "UTC"
     }
-  ]
+  ], local.perftest_postgresql_server_configuration)
 
-  legacy_postgresql_fdw_server_configuration = [
+  legacy_postgresql_fdw_server_configuration = concat([
     {
       name  = "azure.extensions"
-      value = "POSTGRES_FDW"
+      value = "POSTGRES_FDW,PG_STAT_STATEMENTS"
     },
     {
       name  = "azure.enable_temp_tablespaces_on_local_ssd"
@@ -33,7 +49,7 @@ locals {
       name  = "timezone"
       value = "UTC"
     }
-  ]
+  ], local.perftest_postgresql_server_configuration)
 
   legacy_postgresql_all_servers = {
     "fines-service" = {
