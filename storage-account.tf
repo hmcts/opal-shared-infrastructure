@@ -48,7 +48,13 @@ locals {
       name                      = "opalvpfposa${var.env}"
       secret_prefix             = "opal-vpfpo-file-store"
       publish_connection_string = false
-      containers                = [{ name = "vpfpo" }]
+      containers = [
+        { name = "vpfpo" },
+        {
+          name        = "vpfpo-acknowledgements"
+          secret_name = "vpfpo-acknowledgements-container-name"
+        }
+      ]
     }
   }
 
