@@ -173,6 +173,6 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
 
 resource "azurerm_key_vault_secret" "vpfpo_acknowledgements_container_name" {
   name         = "vpfpo-acknowledgements-container-name"
-  key_vault_id = module.opal_key_vault.key_vault_id
   value        = "vpfpo-acknowledgements"
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
