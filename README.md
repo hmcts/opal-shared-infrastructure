@@ -23,6 +23,30 @@ These labels control additional plans only. The shared pipeline's standard plans
 and branch syncing still run as configured. Additional plans do not apply changes,
 and environments already planned by the pipeline are not planned a second time.
 
+## Additional deployment identities
+
+Each entry in `additionalEnvironments` requires a suffix and the principal/object
+ID of its managed identity. For example, in `demo.tfvars`:
+
+```hcl
+additionalEnvironments = {
+  r1c = {
+    suffix                     = "r1c"
+    managed_identity_object_id = "64c1797b-6ed7-432a-82cd-80b28ea2174a"
+  }
+}
+```
+
+Use the principal/object ID of `opal-r1c-demo-mi`, rather than its client ID or
+Azure resource ID. The Key Vault module creates this identity and grants it
+secret-read access to `opal-r1c-demo`. The configured ID is used directly for
+storage and Service Bus permissions and must be known when planning. The default
+deployment continues to use the top-level `managed_identity_object_id` setting.
+
+Applications in an additional deployment must also be configured to use that
+deployment's managed identity. Database administrator access remains configured
+separately through the Jenkins identity.
+
 ## Reference-data Service Bus access
 
 Each environment's Opal managed identity has Data Sender on its reference-data topic
