@@ -48,7 +48,10 @@ locals {
       name                      = "opalvpfposa${var.env}"
       secret_prefix             = "opal-vpfpo-file-store"
       publish_connection_string = false
-      containers                = [{ name = "vpfpo" }]
+      containers                = [
+        { name = "vpfpo" },
+        { name = "vpfpo-acknowledgements" }
+      ]
     }
   }
 
@@ -108,10 +111,6 @@ module "storage_account" {
   containers = [
     for container in each.value["containers"] : {
       name        = container["name"]
-      access_type = "private"
-    },
-    {
-      name        = "vpfpo-acknowledgements"
       access_type = "private"
     }
   ]
