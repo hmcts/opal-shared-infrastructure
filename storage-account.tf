@@ -49,6 +49,10 @@ locals {
       secret_prefix             = "opal-vpfpo-file-store"
       publish_connection_string = false
       containers                = [{ name = "vpfpo" }]
+
+      defender_malware_scanning_enabled          = false
+      defender_malware_scanning_cap_gb_per_month = -1
+      defender_sensitive_data_discovery_enabled  = false
     }
   }
 
