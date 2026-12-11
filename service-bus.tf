@@ -174,7 +174,7 @@ module "servicebus-queue" {
   resource_group_name        = azurerm_resource_group.opal_resource_group.name
   requires_session           = try(each.value["requires_session"], false)
   max_delivery_count         = try(each.value["max_delivery_count"], "10")
-  managed_identity_object_id = var.managed_identity_object_id
+  managed_identity_object_id = local.environment_managed_identity_object_ids[each.value["environment_key"]]
 }
 
 resource "azurerm_key_vault_secret" "servicebus-queue-name" {
@@ -211,7 +211,7 @@ module "servicebus-subscription" {
   name                                 = each.value["name"]
   namespace_id                         = module.servicebus-namespace[each.value["environment_key"]].id
   topic_name                           = module.servicebus-topic[each.value["topic"]].name
-  managed_identity_object_id           = var.managed_identity_object_id
+  managed_identity_object_id           = local.environment_managed_identity_object_ids[each.value["environment_key"]]
   requires_session                     = each.value["requires_session"]
   dead_lettering_on_message_expiration = each.value["dead_lettering_on_message_expiration"]
   max_delivery_count                   = each.value["max_delivery_count"]
