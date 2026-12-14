@@ -99,7 +99,7 @@ module "storage_account" {
   account_kind               = "StorageV2"
   account_tier               = "Standard"
   account_replication_type   = "ZRS"
-  managed_identity_object_id = var.managed_identity_object_id
+  managed_identity_object_id = local.environment_managed_identity_object_ids[each.value["environment_key"]]
   role_assignments = [
     "Storage Blob Data Contributor",
     "Storage Blob Data Reader",

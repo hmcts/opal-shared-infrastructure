@@ -3,18 +3,17 @@ locals {
   reference_data_topic_sender_object_id = var.servicebus_topic_sender_object_id != null ? var.servicebus_topic_sender_object_id : var.csds_managed_identity_object_id
 }
 
-# The subscription module already grants the environment's Opal MI Receiver.
-# Add Sender without replacing the existing module-owned grant. Where that
-# grant already belongs to Opal (ITHC), a duplicate assignment is unnecessary.
+# The subscription module grants each environment's Opal MI Receiver.
+# Add Sender without duplicating or replacing the existing module-owned grant.
 resource "azurerm_role_assignment" "opal_reference_data_sender" {
   for_each = {
-    for key, config in local.servicebus_environments : key => config
-    if var.managed_identity_object_id != null && var.managed_identity_object_id != local.reference_data_topic_sender_object_id
+    for key, principal_id in local.environment_managed_identity_object_ids : key => principal_id
+    if principal_id != null && principal_id != local.reference_data_topic_sender_object_id
   }
 
   scope                = module.servicebus-topic[each.key == "default" ? "opal-reference-data-topic" : "${each.key}/opal-reference-data-topic"].id
   role_definition_name = "Azure Service Bus Data Sender"
-  principal_id         = var.managed_identity_object_id
+  principal_id         = each.value
   principal_type       = "ServicePrincipal"
 }
 

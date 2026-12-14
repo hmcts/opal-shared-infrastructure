@@ -7,6 +7,7 @@ servicebus_receiver_group_object_id = "9984475d-4613-4ad1-a681-0a0816e35245" # D
 
 additionalEnvironments = {
   r1c = {
-    suffix = "r1c"
+    suffix                     = "r1c"
+    managed_identity_object_id = "64c1797b-6ed7-432a-82cd-80b28ea2174a"
   }
 }

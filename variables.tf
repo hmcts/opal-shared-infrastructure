@@ -9,12 +9,21 @@ variable "location" {
 variable "env" {}
 
 variable "additionalEnvironments" {
-  description = "Additional deployments keyed by stable identifiers, with an explicit suffix for resource names. The default deployment is always retained."
+  description = "Additional deployments keyed by stable identifiers, with an explicit resource suffix and managed identity object ID. The default deployment is always retained."
   type = map(object({
-    suffix = string
+    suffix                     = string
+    managed_identity_object_id = string
   }))
   default  = {}
   nullable = false
+
+  validation {
+    condition = alltrue([
+      for config in values(var.additionalEnvironments) :
+      can(regex("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$", config.managed_identity_object_id))
+    ])
+    error_message = "Each additional deployment must provide a valid managed identity object ID (UUID)."
+  }
 
   validation {
     condition = alltrue([
