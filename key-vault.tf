@@ -1,8 +1,19 @@
+locals {
+  # Keep every deployment's identity known during planning for module RBAC counts.
+  environment_managed_identity_object_ids = merge(
+    { default = var.managed_identity_object_id },
+    {
+      for key, config in var.additionalEnvironments :
+      key => config.managed_identity_object_id
+    }
+  )
+}
+
 # Keep the existing vault and add a vault for each configured additional environment.
 module "opal_key_vault" {
   for_each = merge(
     { default = var.product },
-    { for suffix in var.additionalEnvironments : suffix => "${var.product}-${suffix}" }
+    { for name, config in var.additionalEnvironments : name => "${var.product}-${config.suffix}" }
   )
 
   source = "git@github.com:hmcts/cnp-module-key-vault?ref=master"

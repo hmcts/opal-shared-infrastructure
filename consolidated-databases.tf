@@ -5,7 +5,7 @@
 # until a later cutover PR.
 
 module "opal_consolidated_postgresql" {
-  count = local.consolidated_postgresql_enabled ? 1 : 0
+  for_each = local.consolidated_postgresql_environments
 
   providers = {
     azurerm.postgres_network = azurerm
@@ -13,7 +13,7 @@ module "opal_consolidated_postgresql" {
 
   source = "git@github.com:hmcts/terraform-module-postgresql-flexible?ref=master"
 
-  name                 = "opal-consolidated-db"
+  name                 = each.key == "default" ? "opal-consolidated-db" : "opal-consolidated-db-${each.value["suffix"]}"
   env                  = var.env
   product              = var.product
   component            = var.component
@@ -38,80 +38,80 @@ module "opal_consolidated_postgresql" {
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_POSTGRES_USER" {
-  count = local.consolidated_postgresql_secrets_enabled ? 1 : 0
+  for_each = local.consolidated_postgresql_secret_environments
 
   name         = "${var.product}-CONSOLIDATED-POSTGRES-USER"
-  value        = module.opal_consolidated_postgresql[0].username
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.key].username
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_DATABASE_KEY_VAULT_USER" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
   name         = "${each.value["component"]}-POSTGRES-USER"
-  value        = module.opal_consolidated_postgresql[0].username
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.value["environment_key"]].username
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_POSTGRES_PASS" {
-  count = local.consolidated_postgresql_secrets_enabled ? 1 : 0
+  for_each = local.consolidated_postgresql_secret_environments
 
   name         = "${var.product}-CONSOLIDATED-POSTGRES-PASS"
-  value        = module.opal_consolidated_postgresql[0].password
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.key].password
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_DATABASE_KEY_VAULT_PASS" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
   name         = "${each.value["component"]}-POSTGRES-PASS"
-  value        = module.opal_consolidated_postgresql[0].password
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.value["environment_key"]].password
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_POSTGRES_HOST" {
-  count = local.consolidated_postgresql_secrets_enabled ? 1 : 0
+  for_each = local.consolidated_postgresql_secret_environments
 
   name         = "${var.product}-CONSOLIDATED-POSTGRES-HOST"
-  value        = module.opal_consolidated_postgresql[0].fqdn
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.key].fqdn
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_DATABASE_KEY_VAULT_HOST" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
   name         = "${each.value["component"]}-POSTGRES-HOST"
-  value        = module.opal_consolidated_postgresql[0].fqdn
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  value        = module.opal_consolidated_postgresql[each.value["environment_key"]].fqdn
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_POSTGRES_PORT" {
-  count = local.consolidated_postgresql_secrets_enabled ? 1 : 0
+  for_each = local.consolidated_postgresql_secret_environments
 
   name         = "${var.product}-CONSOLIDATED-POSTGRES-PORT"
   value        = local.db_port
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.key].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_DATABASE_KEY_VAULT_PORT" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
   name         = "${each.value["component"]}-POSTGRES-PORT"
   value        = local.db_port
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 
 resource "azurerm_key_vault_secret" "CONSOLIDATED_POSTGRES_DATABASES" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
-  name         = "${var.product}-CONSOLIDATED-POSTGRES-${replace(each.key, "_", "-")}-DATABASE"
+  name         = "${var.product}-CONSOLIDATED-POSTGRES-${replace(each.value["database_key"], "_", "-")}-DATABASE"
   value        = each.value["db_name"]
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
 resource "azurerm_key_vault_secret" "CONSOLIDATED_DATABASE_KEY_VAULT_DATABASE" {
-  for_each = local.consolidated_postgresql_secrets_enabled ? local.consolidated_postgresql_databases : {}
+  for_each = local.consolidated_postgresql_database_instances
 
   name         = "${each.value["component"]}-POSTGRES-DATABASE"
   value        = each.value["db_name"]
-  key_vault_id = module.opal_key_vault["default"].key_vault_id
+  key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }

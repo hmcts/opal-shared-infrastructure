@@ -1,6 +1,6 @@
 #!groovy
 
-@Library("Infrastructure@master")
+@Library("Infrastructure@2.18.0")
 
 import uk.gov.hmcts.contino.GithubAPI
 

@@ -128,6 +128,11 @@ locals {
     }
   }
 
+  postgresql_environments = merge(
+    { default = { suffix = "" } },
+    var.additionalEnvironments
+  )
+
   consolidated_postgresql_enabled         = contains(["demo", "ithc"], var.env)
   consolidated_postgresql_secrets_enabled = contains(["demo", "ithc"], var.env)
 
@@ -139,13 +144,54 @@ locals {
     }
   }
 
-  postgresql_all_enabed_servers_none_consolidated = {
+  consolidated_postgresql_environments = {
+    for key, config in local.postgresql_environments : key => config
+    if local.consolidated_postgresql_enabled
+  }
+
+  consolidated_postgresql_secret_environments = {
+    for key, config in local.postgresql_environments : key => config
+    if local.consolidated_postgresql_secrets_enabled
+  }
+
+  consolidated_postgresql_database_instances = {
+    for database in flatten([
+      for environment_key in keys(local.consolidated_postgresql_secret_environments) : [
+        for database_key, config in local.consolidated_postgresql_databases : {
+          # Existing database secret keys remain unchanged in the default vault.
+          key = environment_key == "default" ? database_key : "${environment_key}/${database_key}"
+          config = merge(config, {
+            environment_key = environment_key
+            database_key    = database_key
+          })
+        }
+      ]
+    ]) : database.key => database.config
+  }
+
+  legacy_postgresql_enabled_server_definitions = {
     for name, config in local.legacy_postgresql_all_servers :
     name => merge({
       sku          = local.default_sku
       storage_tier = local.default_storage_tier
     }, config, try(config.env_overrides[var.env], {}))
     if !local.consolidated_postgresql_secrets_enabled && contains(config.enabled_envs, var.env)
+  }
+
+  postgresql_all_enabed_servers_none_consolidated = {
+    for server in flatten([
+      for environment_key, environment in local.postgresql_environments : [
+        for server_key, config in local.legacy_postgresql_enabled_server_definitions : {
+          # Preserve the existing keys, including STG maintenance import targets.
+          key = environment_key == "default" ? server_key : "${environment_key}/${server_key}"
+          config = merge(config, {
+            # The module appends var.env; keep its default name for existing servers.
+            name            = environment_key == "default" ? "" : "${var.product}-${config["component"]}-${environment["suffix"]}"
+            environment_key = environment_key
+          })
+        }
+      ]
+    ]) : server.key => server.config
   }
 
   consolidated_postgresql_server_configuration = [
