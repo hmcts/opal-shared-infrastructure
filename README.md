@@ -95,8 +95,33 @@ this example), using the values for the new deployment:
 - `opal-hmrc-url`
 - `docmosis-api-key`
 - `docmosis-endpoint`
+- `launch-darkly-client-id`
+- `launch-darkly-sdk-key`
 
 These values are maintained manually, outside Terraform.
+
+To copy all manual application secrets from an existing vault in the same
+subscription and generate the BAIS keys in the new vault, run from the repository
+root:
+
+```bash
+./bin/clone-manual-secrets.sh \
+  --source-keyvault opal-demo \
+  --destination-keyvault opal-r1c-demo \
+  --subscription c68a4bed-4c3d-4956-af51-4ae164c1957c
+```
+
+Both vaults must already exist. The helper checks they are in the specified
+subscription and reads every source secret before writing any destination values.
+It copies only the application secrets listed above, preserving multiline values;
+Terraform-generated secrets, history and metadata are not copied. Existing
+destination values receive new versions. If a write fails, the helper stops;
+earlier writes are not rolled back. Temporary secret files are removed on exit.
+
+The helper also runs the BAIS command in step 3, generating a **new key pair on
+every run**, so skip the separate command when using this helper. Review copied
+credentials and URLs for the new deployment, particularly when it uses different
+Entra app registrations. Run `./bin/clone-manual-secrets.sh --help` for usage.
 
 ### 3. Load the BAIS keys manually
 
