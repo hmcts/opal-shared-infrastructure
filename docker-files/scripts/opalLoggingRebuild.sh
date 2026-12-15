@@ -42,6 +42,7 @@ rebuilds the service, and starts it again.
 --keep-image      Do not remove the local opal-logging-service image
 --skip-gradle     Skip ./gradlew clean assemble
 --project, -p     Docker Compose project name (default: opal-stack)
+Without -r, prompts to reset the database (default: No).
 USAGE
 }
 
@@ -94,6 +95,9 @@ if [[ ! -d "$BASE_DIR/opal-logging-service" ]]; then
   exit 1
 fi
 
+source "$BASE_DIR/opal-shared-infrastructure/docker-files/scripts/reset-service-database.sh"
+prompt_database_reset "opal-logging-db"
+
 COMPOSE_FILES=(
   -f "$BASE_DIR/opal-logging-service/docker-compose.base.yml"
   -f "$BASE_DIR/opal-logging-service/docker-compose.local.yml"
@@ -110,7 +114,6 @@ docker compose -p "$PROJECT" \
   rm -f opal-logging-service || true
 
 if [[ "$RESET_DATABASE" == "true" ]]; then
-  source "$BASE_DIR/opal-shared-infrastructure/docker-files/scripts/reset-service-database.sh"
   reset_service_database "opal-logging-db"
 fi
 

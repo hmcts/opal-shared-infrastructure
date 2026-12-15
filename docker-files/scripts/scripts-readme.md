@@ -22,12 +22,17 @@ the current branch in each repo; `-localMaster` (`-lm`) to check out `master` fi
 The script will then `./gradlew clean assemble` each repository (unless you specify 
 `--skipClean` or `-sc`), before building the docker images and then starting the stack.
 
+Without `-r`, the script asks whether to reset all five Opal service databases
+(default: No). Use `-r` or `--reset-db` to reset them without a prompt. This
+deletes the service database data and preserves Redis data.
+
 Examples:
 
 ```
 ./scripts/opalBuild.sh -lb
 ./scripts/opalBuild.sh -lm
 ./scripts/opalBuild.sh -c -sc
+./scripts/opalBuild.sh -c -r
 ```
 
 ## opalDown
@@ -47,7 +52,8 @@ Stops and removes only the `opal-fines-service` container, optionally removes
 the local image, rebuilds, and starts the service again. Add `-r` (or
 `--reset-db`) to delete and recreate only this service’s database in the shared
 Postgres container before restarting. All data in that database is lost; the
-service runs its normal database migrations on startup.
+service runs its normal database migrations on startup. Without `-r`, you are
+prompted to reset the database; press Enter or answer `n` to preserve it.
 
 Examples:
 
@@ -65,7 +71,8 @@ Stops and removes only the `opal-user-service` container, optionally removes
 the local image, rebuilds, and starts the service again. Add `-r` (or
 `--reset-db`) to delete and recreate only this service’s database in the shared
 Postgres container before restarting. All data in that database is lost; the
-service runs its normal database migrations on startup.
+service runs its normal database migrations on startup. Without `-r`, you are
+prompted to reset the database; press Enter or answer `n` to preserve it.
 
 Examples:
 
@@ -83,7 +90,8 @@ Stops and removes only the `opal-logging-service` container, optionally removes
 the local image, rebuilds, and starts the service again. Add `-r` (or
 `--reset-db`) to delete and recreate only this service’s database in the shared
 Postgres container before restarting. All data in that database is lost; the
-service runs its normal database migrations on startup.
+service runs its normal database migrations on startup. Without `-r`, you are
+prompted to reset the database; press Enter or answer `n` to preserve it.
 
 Examples:
 
@@ -101,7 +109,8 @@ Stops and removes only the `opal-file-handler-service` container, optionally rem
 the local image, rebuilds, and starts the service again. Add `-r` (or
 `--reset-db`) to delete and recreate only this service’s database in the shared
 Postgres container before restarting. All data in that database is lost; the
-service runs its normal database migrations on startup.
+service runs its normal database migrations on startup. Without `-r`, you are
+prompted to reset the database; press Enter or answer `n` to preserve it.
 
 Examples:
 
@@ -119,7 +128,8 @@ Stops and removes only the `opal-maintenance-service` container, optionally remo
 the local image, rebuilds, and starts the service again. Add `-r` (or
 `--reset-db`) to delete and recreate only this service’s database in the shared
 Postgres container before restarting. All data in that database is lost; the
-service runs its normal database migrations on startup.
+service runs its normal database migrations on startup. Without `-r`, you are
+prompted to reset the database; press Enter or answer `n` to preserve it.
 
 Examples:
 

@@ -25,3 +25,15 @@ reset_service_database() {
       createdb -U "$POSTGRES_USER" --maintenance-db=postgres --owner="$POSTGRES_USER" "$1"
     ' sh "$database"
 }
+
+# Leave the default unchanged on blank input or EOF (for non-interactive runs).
+prompt_database_reset() {
+  local answer=""
+  if [[ "$RESET_DATABASE" == "true" ]]; then
+    return 0
+  fi
+  read -r -p "Reset $1? All data in these databases will be lost. [y/N] " answer || true
+  case "$answer" in
+    [yY]|[yY][eE][sS]) RESET_DATABASE=true ;;
+  esac
+}
