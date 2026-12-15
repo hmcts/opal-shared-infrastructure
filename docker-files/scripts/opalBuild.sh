@@ -29,11 +29,12 @@ SKIP_UPDATE=false
 SKIP_CLEAN=false
 MAX_PARALLEL="${MAX_PARALLEL:-2}"
 INCLUDE_FRONTEND=false
+RESET_DATABASE=false
 
 usage() {
   cat <<'USAGE'
 
-Usage: opalBuild [-localBranches|-lb|-localMaster|-lm|-c|-current] [-skipClean|-sc] [-j|--jobs <count>] [-frontend|-fe]
+Usage: opalBuild [-localBranches|-lb|-localMaster|-lm|-c|-current] [-skipClean|-sc] [-j|--jobs <count>] [-frontend|-fe] [-r]
 
 Recreate the Opal docker containers with optional git and .gradlew operations in each Opal repository.
 
@@ -43,6 +44,8 @@ Recreate the Opal docker containers with optional git and .gradlew operations in
 -skipClean, -sc: build the docker compose without first performing a ./gradlew clean assemble
 -j, --jobs: number of Gradle repositories to build in parallel (default: 2, or env MAX_PARALLEL)
 -frontend, -fe: include the frontend repo and frontend docker compose services
+-r, --reset-db: delete and recreate all five Opal service databases
+Without -r, prompts to reset the databases (default: No).
 USAGE
 }
 
@@ -74,6 +77,9 @@ while [[ $# -gt 0 ]]; do
       MAX_PARALLEL="$2"
       shift
       ;;
+    -r|--reset-db)
+      RESET_DATABASE=true
+      ;;
     -frontend|-fe)
       INCLUDE_FRONTEND=true
       ;;
@@ -101,6 +107,9 @@ if [[ ! -d "$BASE_DIR" ]]; then
   echo "Base directory not found: $BASE_DIR" >&2
   exit 1
 fi
+
+source "$BASE_DIR/opal-shared-infrastructure/docker-files/scripts/reset-service-database.sh"
+prompt_database_reset "all five Opal service databases"
 
 cd "$BASE_DIR"
 
@@ -179,6 +188,16 @@ if [[ "$INCLUDE_FRONTEND" == "true" ]]; then
     -f "$BASE_DIR/opal-frontend/docker-compose.base.yml"
     -f "$BASE_DIR/opal-frontend/docker-compose.local.yml"
   )
+fi
+
+if [[ "$RESET_DATABASE" == "true" ]]; then
+  # Stop every database client before resetting; a failure must abort the build.
+  docker compose -p "$PROJECT" "${COMPOSE_FILES[@]}" stop \
+    opal-fines-service opal-user-service opal-logging-service \
+    opal-file-handler-service opal-maintenance-service
+  for database in opal-fines-db opal-user-db opal-logging-db opal-file-handler-db opal-maintenance-db; do
+    reset_service_database "$database"
+  done
 fi
 
 docker compose -p "$PROJECT" \

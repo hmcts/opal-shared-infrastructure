@@ -27,19 +27,22 @@ acr_login
 PROJECT="opal-stack"
 REMOVE_IMAGE=true
 RUN_GRADLE=true
+RESET_DATABASE=false
 BRANCH=""
 
 usage() {
   cat <<'USAGE'
-Usage: opalFinesRebuild [--branch <name>] [--keep-image] [--skip-gradle] [--project <name>]
+Usage: opalFinesRebuild [--branch <name>] [--keep-image] [--skip-gradle] [--project <name>] [-r]
 
 Stops and removes only the opal-fines-service container, optionally removes the image,
 rebuilds the service, and starts it again.
 
 --branch, -b      Switch opal-fines-service to this git branch before building
+-r, --reset-db    Delete and recreate this service database (all its data is lost)
 --keep-image      Do not remove the local opal-fines-service image
 --skip-gradle     Skip ./gradlew clean assemble
 --project, -p     Docker Compose project name (default: opal-stack)
+Without -r, prompts to reset the database (default: No).
 USAGE
 }
 
@@ -53,6 +56,10 @@ while [[ $# -gt 0 ]]; do
         exit 2
       fi
       shift 2
+      ;;
+    -r|--reset-db)
+      RESET_DATABASE=true
+      shift
       ;;
     --keep-image)
       REMOVE_IMAGE=false
@@ -88,6 +95,9 @@ if [[ ! -d "$BASE_DIR/opal-fines-service" ]]; then
   exit 1
 fi
 
+source "$BASE_DIR/opal-shared-infrastructure/docker-files/scripts/reset-service-database.sh"
+prompt_database_reset "opal-fines-db"
+
 COMPOSE_FILES=(
   -f "$BASE_DIR/opal-fines-service/docker-compose.base.yml"
   -f "$BASE_DIR/opal-fines-service/docker-compose.local.yml"
@@ -95,11 +105,17 @@ COMPOSE_FILES=(
 
 docker compose -p "$PROJECT" \
   "${COMPOSE_FILES[@]}" \
-  stop opal-fines-service || true
+  stop opal-fines-service || {
+  if [[ "$RESET_DATABASE" == "true" ]]; then exit 1; fi
+}
 
 docker compose -p "$PROJECT" \
   "${COMPOSE_FILES[@]}" \
   rm -f opal-fines-service || true
+
+if [[ "$RESET_DATABASE" == "true" ]]; then
+  reset_service_database "opal-fines-db"
+fi
 
 if [[ "$REMOVE_IMAGE" == "true" ]]; then
   docker image rm opal-fines-service:local || true

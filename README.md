@@ -23,10 +23,30 @@ These labels control additional plans only. The shared pipeline's standard plans
 and branch syncing still run as configured. Additional plans do not apply changes,
 and environments already planned by the pipeline are not planned a second time.
 
-## Additional deployment identities
+## Additional environments
 
-Each entry in `additionalEnvironments` requires a suffix and the principal/object
-ID of its managed identity. For example, in `demo.tfvars`:
+Use `additionalEnvironments` in the parent environment's `.tfvars` file to create
+additional deployments within that Azure environment. For example, add `r1c` to
+[demo.tfvars](demo.tfvars) to create an additional deployment alongside the
+existing demo deployment. The default deployment is always retained.
+
+**Contributor requirement:** All new infrastructure and changes to existing
+infrastructure must account for `additionalEnvironments`, including resource
+creation, naming, permissions and secrets. Apply changes consistently to the
+default and additional deployments, respecting the parent environment's existing
+conditions, to keep deployments in sync and prevent configuration drift.
+
+This repository provisions the infrastructure: Key Vault and its managed identity,
+storage accounts, Service Bus, managed Redis, Application Insights and PostgreSQL.
+Additional deployments follow the parent environment's database selection
+(consolidated PostgreSQL in demo and ITHC, legacy servers elsewhere) and BAIS
+emulator availability (non-production only). Application deployment and DNS
+require the separate changes described below.
+
+### 1. Configure and provision the infrastructure
+
+Each entry requires a resource-name suffix and the principal/object ID of its
+managed identity:
 
 ```hcl
 additionalEnvironments = {
@@ -37,15 +57,124 @@ additionalEnvironments = {
 }
 ```
 
-Use the principal/object ID of `opal-r1c-demo-mi`, rather than its client ID or
-Azure resource ID. The Key Vault module creates this identity and grants it
-secret-read access to `opal-r1c-demo`. The configured ID is used directly for
-storage and Service Bus permissions and must be known when planning. The default
-deployment continues to use the top-level `managed_identity_object_id` setting.
+Add another map entry for each additional deployment. Keep the map key stable:
+Terraform uses it to identify that deployment's resources. Suffixes must contain
+lowercase letters or numbers, optionally separated by single hyphens; `default`
+is reserved for both the key and suffix. Suffixes must remain unique after
+removing hyphens, and generated storage account names must fit the 24-character
+limit.
 
-Applications in an additional deployment must also be configured to use that
-deployment's managed identity. Database administrator access remains configured
-separately through the Jenkins identity.
+For this example, the Key Vault is `opal-r1c-demo` and its managed identity is
+`opal-r1c-demo-mi`. The example object ID belongs to that identity; use the
+appropriate principal/object ID for another deployment, rather than its client
+ID or Azure resource ID. The ID must be known when planning. The Key Vault
+module creates the identity and grants it secret-read access to its vault;
+storage and Service Bus permissions use the configured ID directly. The default
+deployment keeps its top-level `managed_identity_object_id` setting. Database
+administrator access remains configured separately through the Jenkins identity.
+
+Review the Terraform plan and provision through the normal infrastructure
+pipeline. For a demo pull request, use the `show_demo_plan` label described above
+to request a plan; this label does not apply the changes.
+
+### 2. Add the application secrets manually
+
+Add the following secrets to the new deployment's Key Vault (`opal-r1c-demo` in
+this example), using the values for the new deployment:
+
+- `opal-system-user-client-id`
+- `opal-system-user-client-secret`
+- `AzureADClientId`
+- `AzureADClientSecret`
+- `AzureADTenantId`
+- `OpalTestUserPassword`
+- `OpalLegacyGatewayUsername`
+- `OpalLegacyGatewayPassword`
+- `opal-hmrc-auth-client-id`
+- `opal-hmrc-auth-client-secret`
+- `opal-hmrc-url`
+- `docmosis-api-key`
+- `docmosis-endpoint`
+- `launch-darkly-client-id`
+- `launch-darkly-sdk-key`
+
+These values are maintained manually, outside Terraform.
+
+To copy all manual application secrets from an existing vault in the same
+subscription and generate the BAIS keys in the new vault, run from the repository
+root:
+
+```bash
+./bin/clone-manual-secrets.sh \
+  --source-keyvault opal-demo \
+  --destination-keyvault opal-r1c-demo \
+  --subscription c68a4bed-4c3d-4956-af51-4ae164c1957c
+```
+
+Both vaults must already exist. The helper checks they are in the specified
+subscription and reads every source secret before writing any destination values.
+It copies only the application secrets listed above, preserving multiline values;
+Terraform-generated secrets, history and metadata are not copied. Existing
+destination values receive new versions. If a write fails, the helper stops;
+earlier writes are not rolled back. Temporary secret files are removed on exit.
+
+The helper also runs the BAIS command in step 3, generating a **new key pair on
+every run**, so skip the separate command when using this helper. Review copied
+credentials and URLs for the new deployment, particularly when it uses different
+Entra app registrations. Run `./bin/clone-manual-secrets.sh --help` for usage.
+
+### 3. Load the BAIS keys manually
+
+The new Key Vault also needs these secrets:
+
+- `bais-private-key`
+- `bais-public-key`
+
+Use [ssh/bais-sftp-key.sh](ssh/bais-sftp-key.sh) to generate and upload the key
+pair. From the repository root, run:
+
+```bash
+./ssh/bais-sftp-key.sh --keyvault-name opal-r1c-demo --subscription c68a4bed-4c3d-4956-af51-4ae164c1957c
+```
+
+Set `--keyvault-name` to the new Key Vault name and `--subscription` to the
+subscription containing that vault. The script requires an authenticated Azure
+CLI session with permission to write the secrets, plus `ssh-keygen`. It generates
+a new key pair, uploads both secrets and removes the generated local key files.
+
+The current BAIS emulator configuration authorises SFTP users with
+`bais-public-key` from the **default deployment's vault**. If using the newly
+generated pair for emulator connections, the authorised public key must also be
+updated to match; uploading a pair to the additional vault alone does not change
+the emulator's authorised key.
+
+### 4. Deploy the applications through sds-flux
+
+Update `sds-flux-config` to deploy the Opal applications to the new deployment.
+Configure them to use its Key Vault, managed identity and infrastructure settings.
+This repository creates the infrastructure; it does not deploy the applications.
+
+See [sds-flux-config PR #9379](https://github.com/hmcts/sds-flux-config/pull/9379)
+for an example.
+
+### 5. Add DNS entries
+
+Add DNS entries for the new services in `sds-azure-platform`. See
+[sds-azure-platform PR #1212](https://github.com/hmcts/sds-azure-platform/pull/1212/changes)
+for an example of the required changes.
+
+Frontend services also require public DNS entries in `azure-public-dns`, in
+addition to the entries above. See
+[azure-public-dns PR #2613](https://github.com/hmcts/azure-public-dns/pull/2613)
+for an example.
+
+### 6. Configure the frontends and Azure Entra app registrations
+
+Update `service.ts` in each affected frontend repository with the configuration
+for the new environment and its frontend URLs.
+
+Update the Azure Entra app registration used by each frontend to support the new
+frontend URLs, including the authentication redirect URIs.
 
 ## Reference-data Service Bus access
 
