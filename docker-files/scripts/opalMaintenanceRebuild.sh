@@ -27,16 +27,18 @@ acr_login
 PROJECT="opal-stack"
 REMOVE_IMAGE=true
 RUN_GRADLE=true
+RESET_DATABASE=false
 BRANCH=""
 
 usage() {
   cat <<'USAGE'
-Usage: opalMaintenanceRebuild [--branch <name>] [--keep-image] [--skip-gradle] [--project <name>]
+Usage: opalMaintenanceRebuild [--branch <name>] [--keep-image] [--skip-gradle] [--project <name>] [-r]
 
 Stops and removes only the opal-maintenance-service container, optionally removes the image,
 rebuilds the service, and starts it again.
 
 --branch, -b      Switch opal-maintenance-service to this git branch before building
+-r, --reset-db    Delete and recreate this service database (all its data is lost)
 --keep-image      Do not remove the local opal-maintenance-service image
 --skip-gradle     Skip ./gradlew clean assemble
 --project, -p     Docker Compose project name (default: opal-stack)
@@ -53,6 +55,10 @@ while [[ $# -gt 0 ]]; do
         exit 2
       fi
       shift 2
+      ;;
+    -r|--reset-db)
+      RESET_DATABASE=true
+      shift
       ;;
     --keep-image)
       REMOVE_IMAGE=false
@@ -95,11 +101,18 @@ COMPOSE_FILES=(
 
 docker compose -p "$PROJECT" \
   "${COMPOSE_FILES[@]}" \
-  stop opal-maintenance-service || true
+  stop opal-maintenance-service || {
+  if [[ "$RESET_DATABASE" == "true" ]]; then exit 1; fi
+}
 
 docker compose -p "$PROJECT" \
   "${COMPOSE_FILES[@]}" \
   rm -f opal-maintenance-service || true
+
+if [[ "$RESET_DATABASE" == "true" ]]; then
+  source "$BASE_DIR/opal-shared-infrastructure/docker-files/scripts/reset-service-database.sh"
+  reset_service_database "opal-maintenance-db"
+fi
 
 if [[ "$REMOVE_IMAGE" == "true" ]]; then
   docker image rm opal-maintenance-service:local || true

@@ -44,7 +44,10 @@ Examples:
 ## opalFinesRebuild
 
 Stops and removes only the `opal-fines-service` container, optionally removes
-the local image, rebuilds, and starts the service again.
+the local image, rebuilds, and starts the service again. Add `-r` (or
+`--reset-db`) to delete and recreate only this service’s database in the shared
+Postgres container before restarting. All data in that database is lost; the
+service runs its normal database migrations on startup.
 
 Examples:
 
@@ -53,12 +56,16 @@ Examples:
 ./scripts/opalFinesRebuild.sh --branch my-feature
 ./scripts/opalFinesRebuild.sh --keep-image
 ./scripts/opalFinesRebuild.sh --skip-gradle
+./scripts/opalFinesRebuild.sh -r
 ```
 
 ## opalUserRebuild
 
 Stops and removes only the `opal-user-service` container, optionally removes
-the local image, rebuilds, and starts the service again.
+the local image, rebuilds, and starts the service again. Add `-r` (or
+`--reset-db`) to delete and recreate only this service’s database in the shared
+Postgres container before restarting. All data in that database is lost; the
+service runs its normal database migrations on startup.
 
 Examples:
 
@@ -67,12 +74,16 @@ Examples:
 ./scripts/opalUserRebuild.sh --branch my-feature
 ./scripts/opalUserRebuild.sh --keep-image
 ./scripts/opalUserRebuild.sh --skip-gradle
+./scripts/opalUserRebuild.sh -r
 ```
 
 ## opalLoggingRebuild
 
 Stops and removes only the `opal-logging-service` container, optionally removes
-the local image, rebuilds, and starts the service again.
+the local image, rebuilds, and starts the service again. Add `-r` (or
+`--reset-db`) to delete and recreate only this service’s database in the shared
+Postgres container before restarting. All data in that database is lost; the
+service runs its normal database migrations on startup.
 
 Examples:
 
@@ -81,12 +92,16 @@ Examples:
 ./scripts/opalLoggingRebuild.sh --branch my-feature
 ./scripts/opalLoggingRebuild.sh --keep-image
 ./scripts/opalLoggingRebuild.sh --skip-gradle
+./scripts/opalLoggingRebuild.sh -r
 ```
 
 ## opalFileHandlerServiceRebuild
 
 Stops and removes only the `opal-file-handler-service` container, optionally removes
-the local image, rebuilds, and starts the service again.
+the local image, rebuilds, and starts the service again. Add `-r` (or
+`--reset-db`) to delete and recreate only this service’s database in the shared
+Postgres container before restarting. All data in that database is lost; the
+service runs its normal database migrations on startup.
 
 Examples:
 
@@ -95,12 +110,16 @@ Examples:
 ./scripts/opalFileHandlerRebuild.sh --branch my-feature
 ./scripts/opalFileHandlerRebuild.sh --keep-image
 ./scripts/opalFileHandlerRebuild.sh --skip-gradle
+./scripts/opalFileHandlerRebuild.sh -r
 ```
 
 ## opalMaintenanceRebuild
 
 Stops and removes only the `opal-maintenance-service` container, optionally removes
-the local image, rebuilds, and starts the service again.
+the local image, rebuilds, and starts the service again. Add `-r` (or
+`--reset-db`) to delete and recreate only this service’s database in the shared
+Postgres container before restarting. All data in that database is lost; the
+service runs its normal database migrations on startup.
 
 Examples:
 
@@ -109,6 +128,7 @@ Examples:
 ./scripts/opalMaintenanceRebuild.sh --branch my-feature
 ./scripts/opalMaintenanceRebuild.sh --keep-image
 ./scripts/opalMaintenanceRebuild.sh --skip-gradle
+./scripts/opalMaintenanceRebuild.sh -r
 ```
 
 
