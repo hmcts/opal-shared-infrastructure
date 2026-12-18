@@ -8,6 +8,33 @@ variable "location" {
 
 variable "env" {}
 
+variable "additionalKeyVaults" {
+  description = "Vault-only deployments used to create a managed identity before enabling the full additional environment. Keep the same key and suffix when moving an entry to additionalEnvironments."
+  type = map(object({
+    suffix = string
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition = alltrue([
+      for key, config in var.additionalKeyVaults :
+      key != "default" && config.suffix != "default" && can(regex("^[a-z0-9]+(-[a-z0-9]+)*$", config.suffix))
+    ])
+    error_message = "Vault-only deployment keys cannot be 'default'; suffixes must contain lowercase letters or numbers separated by single hyphens and cannot be 'default'."
+  }
+
+  validation {
+    condition     = length(setintersection(toset(keys(var.additionalKeyVaults)), toset(keys(var.additionalEnvironments)))) == 0
+    error_message = "Move a deployment from additionalKeyVaults to additionalEnvironments rather than configuring it in both maps."
+  }
+
+  validation {
+    condition     = length(distinct(concat([for config in values(var.additionalKeyVaults) : config.suffix], [for config in values(var.additionalEnvironments) : config.suffix]))) == length(var.additionalKeyVaults) + length(var.additionalEnvironments)
+    error_message = "Vault-only and full deployments must have unique suffixes."
+  }
+}
+
 variable "additionalEnvironments" {
   description = "Additional deployments keyed by stable identifiers, with an explicit resource suffix and managed identity object ID. The default deployment is always retained."
   type = map(object({
