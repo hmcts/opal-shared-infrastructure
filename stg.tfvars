@@ -6,8 +6,9 @@ csds_managed_identity_object_id = "765d98ac-0d1a-4039-a59b-23b684db3d22"
 
 servicebus_receiver_group_object_id = "9984475d-4613-4ad1-a681-0a0816e35245" # DTS Opal Developers NonProd
 
-additionalKeyVaults = {
+additionalEnvironments = {
   ptl = {
     suffix = "ptl"
+    managed_identity_object_id = "58f13e31-f367-4571-9a61-9d078ca6ce22"
   }
 }
