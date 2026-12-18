@@ -6,9 +6,11 @@ reset_service_database() {
   local attempt
 
   docker compose -p "$PROJECT" -f "$compose_file" up -d --no-deps opal-db
+  # First-time initialization uses a temporary socket-only server. Wait for
+  # TCP so init scripts have finished and the final server is running.
   for ((attempt = 0; attempt < 30; attempt++)); do
     if docker compose -p "$PROJECT" -f "$compose_file" exec -T opal-db \
-      sh -c 'pg_isready -U "$POSTGRES_USER" -d postgres' >/dev/null 2>&1; then
+      sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d postgres' >/dev/null 2>&1; then
       break
     fi
     sleep 1
