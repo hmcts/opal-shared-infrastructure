@@ -45,6 +45,27 @@ require the separate changes described below.
 
 ### 1. Configure and provision the infrastructure
 
+For a new deployment whose managed identity does not exist yet, use two PRs.
+In PR 1, add a vault-only entry to the parent environment's `.tfvars` file:
+
+```hcl
+additionalKeyVaults = {
+  qa = {
+    suffix = "qa"
+  }
+}
+```
+
+Apply PR 1 to create the Key Vault, managed identity and initial vault secrets.
+This does not enable additional storage, Service Bus, databases or other services.
+Read the principal ID from the `additional_key_vault_identity_object_ids` Terraform
+output after apply.
+
+In PR 2, remove the entry from `additionalKeyVaults` and add it to
+`additionalEnvironments` with that principal ID. Keep the same map key and suffix:
+this retains the vault at `module.opal_key_vault["qa"]` and enables the remaining
+infrastructure. Do not put the same deployment in both maps.
+
 Each entry requires a resource-name suffix and the principal/object ID of its
 managed identity:
 

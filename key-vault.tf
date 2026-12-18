@@ -13,6 +13,7 @@ locals {
 module "opal_key_vault" {
   for_each = merge(
     { default = var.product },
+    { for name, config in var.additionalKeyVaults : name => "${var.product}-${config.suffix}" },
     { for name, config in var.additionalEnvironments : name => "${var.product}-${config.suffix}" }
   )
 
@@ -103,4 +104,12 @@ resource "azurerm_key_vault_secret" "opal-rm-frontend-csrf-secret" {
   name         = "opal-rm-frontend-csrf-secret"
   value        = random_string.rm-csrf-secret.result
   key_vault_id = each.value.key_vault_id
+}
+
+output "additional_key_vault_identity_object_ids" {
+  description = "Principal IDs to use when promoting vault-only deployments to additionalEnvironments."
+  value = {
+    for key in keys(var.additionalKeyVaults) :
+    key => module.opal_key_vault[key].managed_identity_objectid[0]
+  }
 }
