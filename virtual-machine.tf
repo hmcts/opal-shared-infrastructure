@@ -80,7 +80,7 @@ module "virtual-machine" {
   vm_offer          = "WindowsServer"
   vm_sku            = "2022-datacenter-azure-edition"
 
-  vm_size              = "Standard_D2ds_v5"
+  vm_size              = count.index == 0 ? "Standard_D4ds_v5" : "Standard_D2ds_v5"
   vm_version           = "latest"
   vm_availabilty_zones = "1"
 
