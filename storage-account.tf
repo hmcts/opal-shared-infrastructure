@@ -167,3 +167,14 @@ resource "azurerm_key_vault_secret" "storage_primary_connection_string" {
   value        = module.storage_account[each.key].storageaccount_primary_connection_string
   key_vault_id = module.opal_key_vault[each.value["environment_key"]].key_vault_id
 }
+
+# DTSPO-37424: read-only access to the rolemapping container in demo.
+# Membership is managed in hmcts/azure-access.
+resource "azurerm_role_assignment" "opal_team_rolemapping_reader" {
+  count = var.env == "demo" ? 1 : 0
+
+  scope                = "${module.storage_account["opal"].storageaccount_id}/blobServices/default/containers/rolemapping"
+  role_definition_name = "Storage Blob Data Reader"
+  principal_id         = var.servicebus_receiver_group_object_id # DTS Opal Developers NonProd
+  principal_type       = "Group"
+}
