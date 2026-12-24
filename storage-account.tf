@@ -38,6 +38,7 @@ locals {
         { name = "cder" },
         { name = "vpfpo" },
         { name = "variant-banking" },
+        { name = "ant-csv" },
         {
           name        = "document-instances"
           secret_name = "document-instances-container-name"
